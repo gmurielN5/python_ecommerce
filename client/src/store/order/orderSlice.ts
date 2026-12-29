@@ -61,6 +61,7 @@ export const orderSlice = createAppSlice({
   extraReducers: (builder) => {
     builder
       .addCase(createOrder.pending, (state) => {
+        state.error = null;
         state.loading = true;
       })
       .addCase(
@@ -76,6 +77,7 @@ export const orderSlice = createAppSlice({
         state.error = action.payload as string;
       })
       .addCase(getOrderDetails.pending, (state) => {
+        state.error = null;
         state.loading = true;
       })
       .addCase(

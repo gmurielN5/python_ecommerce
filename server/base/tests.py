@@ -1,3 +1,165 @@
-from django.test import TestCase
+import os
+import subprocess
+import sys
+from decimal import Decimal
 
-# Create your tests here.
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase
+from rest_framework.test import APITestCase
+
+from base.models import Order, Product
+
+
+def make_user(email, **extra):
+    return User.objects.create_user(
+        username=email, email=email, **extra)
+
+
+class UserPermissionTests(APITestCase):
+    def setUp(self):
+        self.user = make_user('user@example.com')
+        self.other = make_user('other@example.com')
+        self.admin = make_user('admin@example.com', is_staff=True)
+
+    def update(self, target, is_admin):
+        return self.client.put(
+            f'/api/users/update/{target.id}/',
+            {'name': 'Changed', 'username': target.email, 'isAdmin': is_admin},
+            format='json')
+
+    def test_user_cannot_make_themselves_admin(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.update(self.user, True).status_code, 403)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_staff)
+
+    def test_user_cannot_edit_someone_else(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.update(self.other, False).status_code, 403)
+        self.other.refresh_from_db()
+        self.assertEqual(self.other.first_name, '')
+
+    def test_admin_can_edit_users(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.update(self.user, True).status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_staff)
+
+
+class PayOrderTests(APITestCase):
+    def setUp(self):
+        self.user = make_user('user@example.com')
+        self.admin = make_user('admin@example.com', is_staff=True)
+        self.order = Order.objects.create(user=self.user)
+        self.url = f'/api/orders/{self.order._id}/pay/'
+
+    def test_customer_cannot_mark_order_paid(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.put(self.url).status_code, 403)
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.isPaid)
+
+    def test_admin_can_mark_order_paid(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.put(self.url).status_code, 200)
+        self.order.refresh_from_db()
+        self.assertTrue(self.order.isPaid)
+        self.assertIsNotNone(self.order.paidAt)
+
+
+class CreateOrderTests(APITestCase):
+    def setUp(self):
+        self.client.force_authenticate(make_user('user@example.com'))
+        self.product = Product.objects.create(
+            name='Serum', price=Decimal('20.00'), countInStock=10)
+        self.scarce = Product.objects.create(
+            name='Candle', price=Decimal('5.00'), countInStock=1)
+
+    def item(self, product, quantity, **extra):
+        return {'_id': product._id, 'quantity': quantity, **extra}
+
+    def place(self, items, **extra):
+        return self.client.post('/api/orders/add/', {
+            'orderItems': items,
+            'paymentMethod': 'PayPal',
+            'shippingAddress': {'address': '1 Street', 'city': 'London',
+                                'postalCode': 'N1', 'country': 'UK'},
+            **extra,
+        }, format='json')
+
+    def assertRejected(self, response):
+        self.assertEqual(response.status_code, 400)
+        self.assertIsInstance(response.data, str)  # the client displays it
+        self.assertEqual(Order.objects.count(), 0)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.countInStock, 10)
+
+    def test_prices_from_the_browser_are_ignored(self):
+        response = self.place(
+            [self.item(self.product, 2, price='0.01')],
+            taxPrice=0, shippingPrice=0, totalPrice='0.01')
+        self.assertEqual(response.status_code, 200)
+        order = Order.objects.get()
+        self.assertEqual(order.taxPrice, Decimal('3.28'))
+        self.assertEqual(order.shippingPrice, Decimal('10.00'))
+        self.assertEqual(order.totalPrice, Decimal('53.28'))
+        self.assertEqual(order.orderitem_set.get().price, Decimal('20.00'))
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.countInStock, 8)
+
+    def test_free_shipping_only_above_100(self):
+        self.assertEqual(
+            self.place([self.item(self.product, 5)]).data['shippingPrice'],
+            '10.00')
+        self.product.countInStock = 10
+        self.product.save()
+        self.assertEqual(
+            self.place([self.item(self.product, 6)]).data['shippingPrice'],
+            '0.00')
+
+    def test_insufficient_stock_rejects_the_whole_order(self):
+        self.assertRejected(self.place(
+            [self.item(self.product, 1), self.item(self.scarce, 2)]))
+
+    def test_repeated_lines_cannot_bypass_the_stock_check(self):
+        self.assertRejected(self.place(
+            [self.item(self.scarce, 1), self.item(self.scarce, 1)]))
+
+    def test_invalid_quantities_are_rejected(self):
+        for quantity in (0, -5, 1.5, 'abc', None, True):
+            with self.subTest(quantity=quantity):
+                self.assertRejected(
+                    self.place([self.item(self.product, quantity)]))
+
+    def test_malformed_orders_are_rejected(self):
+        self.assertRejected(self.place([]))
+        self.assertRejected(self.place(['nonsense']))
+        self.assertRejected(self.place([{'_id': 99999, 'quantity': 1}]))
+        self.assertRejected(self.place(
+            [self.item(self.product, 1)], shippingAddress=None))
+        self.assertRejected(self.place(
+            [self.item(self.product, 1)], paymentMethod=''))
+
+
+class SettingsTests(SimpleTestCase):
+    def load(self, **env):
+        clean = {k: v for k, v in os.environ.items()
+                 if k not in ('DEBUG', 'DJANGO_SECRET_KEY')}
+        return subprocess.run(
+            [sys.executable, '-c',
+             'from backend import settings; print(settings.DEBUG)'],
+            cwd=settings.BASE_DIR, env={**clean, **env},
+            capture_output=True, text=True)
+
+    def test_debug_is_off_by_default(self):
+        self.assertEqual(
+            self.load(DJANGO_SECRET_KEY='x' * 50).stdout.strip(), 'False')
+
+    def test_debug_can_be_enabled(self):
+        self.assertEqual(self.load(DEBUG='1').stdout.strip(), 'True')
+
+    def test_secret_key_is_required_without_debug(self):
+        result = self.load()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DJANGO_SECRET_KEY', result.stderr)

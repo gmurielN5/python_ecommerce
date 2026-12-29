@@ -13,6 +13,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,13 +22,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-wv)lizme_(54)bl$*#ns64qa3&addp2sg!o=23o&4#x$1pb&xh'
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = 'False'
+DEBUG = os.getenv('DEBUG', '').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Set DJANGO_SECRET_KEY, or DEBUG=1 for local development.')
+    SECRET_KEY = 'django-insecure-local-development-only-do-not-deploy'
+
+# Comma-separated list of host names
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in (os.getenv('DJANGO_ALLOWED_HOSTS') or '127.0.0.1,localhost').split(',')
+]
 
 
 # Application definition

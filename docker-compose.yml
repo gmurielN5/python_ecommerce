@@ -14,6 +14,8 @@ services:
       - PGDATABASE=$PGDATABASE
       - PGPASSWORD=$PGPASSWORD
       - PGPORT=$PGPORT
+      - DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY
+      - DJANGO_ALLOWED_HOSTS=$DJANGO_ALLOWED_HOSTS
   nginx:
     image: 'gmuriel79/elem-nginx'
     mem_limit: 128m
