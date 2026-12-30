@@ -110,7 +110,11 @@ const PlaceOrderPage: React.FC = () => {
           <CheckoutSteps step1 step2 step3 step4 />
           <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
             <Grid container spacing={2}>
-              <Grid item md={8}>
+              <Grid
+                size={{
+                  md: 8,
+                }}
+              >
                 <Card>
                   <CardContent>
                     <Typography variant="h5" sx={{ mb: 2 }}>
@@ -198,7 +202,11 @@ const PlaceOrderPage: React.FC = () => {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item md={4}>
+              <Grid
+                size={{
+                  md: 4,
+                }}
+              >
                 <Card>
                   <CardContent>
                     <Typography variant="h5" sx={{ mb: 2 }}>

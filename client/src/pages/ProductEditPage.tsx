@@ -39,12 +39,16 @@ type ProductEditFormProps = {
   product: ProductType;
 };
 
-const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
+const ProductEditForm: React.FC<ProductEditFormProps> = ({
+  product,
+}) => {
   const [name, setName] = useState(product.name);
   const [price, setPrice] = useState(product.price);
   const [brand, setBrand] = useState(product.brand);
   const [category, setCategory] = useState(product.category);
-  const [countInStock, setCountInStock] = useState(product.countInStock);
+  const [countInStock, setCountInStock] = useState(
+    product.countInStock
+  );
   const [description, setDescription] = useState(product.description);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [image, setImage] = useState(product.image);
@@ -90,7 +94,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
   return (
     <form onSubmit={submitHandler}>
       <Grid container spacing={2}>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -102,7 +106,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             onChange={(e) => setName(e.target.value)}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -115,7 +119,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             onChange={(e) => setPrice(Number(e.target.value))}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Box sx={{ mt: 2, mb: 2 }}>
             <Typography
               variant="body1"
@@ -142,7 +146,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             </Box>
           )}
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -154,7 +158,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             onChange={(e) => setBrand(e.target.value)}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -164,12 +168,10 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             type="number"
             placeholder="Enter stock"
             value={countInStock}
-            onChange={(e) =>
-              setCountInStock(Number(e.target.value))
-            }
+            onChange={(e) => setCountInStock(Number(e.target.value))}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -181,7 +183,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             onChange={(e) => setCategory(e.target.value)}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -195,7 +197,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
             rows={4}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Button
             type="submit"
             variant="contained"

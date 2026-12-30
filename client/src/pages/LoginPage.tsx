@@ -54,7 +54,7 @@ const LoginPage: React.FC = () => {
       {loading && <Loader />}
       <form onSubmit={(e) => handleLogin(e)}>
         <Grid container spacing={2}>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <TextField
               required
               fullWidth
@@ -66,7 +66,7 @@ const LoginPage: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <TextField
               required
               fullWidth
@@ -79,7 +79,7 @@ const LoginPage: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Button
               sx={{ mb: 2 }}
               type="submit"
@@ -92,8 +92,13 @@ const LoginPage: React.FC = () => {
           </Grid>
         </Grid>
       </form>
-      <Grid container justifyContent="flex-end">
-        <Grid item>
+      <Grid
+        container
+        sx={{
+          justifyContent: 'flex-end',
+        }}
+      >
+        <Grid>
           New Customer?{' '}
           <Link
             to={

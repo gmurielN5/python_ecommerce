@@ -53,7 +53,7 @@ const ShippingPage: React.FC = () => {
         </Typography>
         <form onSubmit={submitHandler}>
           <Grid container spacing={2}>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField
                 required
                 fullWidth
@@ -65,7 +65,7 @@ const ShippingPage: React.FC = () => {
                 onChange={(e) => setAddress(e.target.value)}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField
                 required
                 fullWidth
@@ -77,7 +77,7 @@ const ShippingPage: React.FC = () => {
                 onChange={(e) => setCity(e.target.value)}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField
                 required
                 fullWidth
@@ -89,7 +89,7 @@ const ShippingPage: React.FC = () => {
                 onChange={(e) => setPostalCode(e.target.value)}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField
                 required
                 fullWidth
@@ -101,7 +101,7 @@ const ShippingPage: React.FC = () => {
                 onChange={(e) => setCountry(e.target.value)}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Button
                 type="submit"
                 variant="contained"

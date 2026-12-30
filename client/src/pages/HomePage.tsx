@@ -62,17 +62,20 @@ const HomePage: React.FC = () => {
                   <Grid
                     container
                     spacing={4}
-                    justifyContent="center"
-                    mt={4}
+                    sx={{
+                      justifyContent: 'center',
+                      mt: 4,
+                    }}
                   >
                     {products.map((product) => (
                       <Grid
-                        item
                         key={product._id}
-                        sm={12}
-                        md={6}
-                        lg={4}
-                        xl={3}
+                        size={{
+                          sm: 12,
+                          md: 6,
+                          lg: 4,
+                          xl: 3,
+                        }}
                       >
                         <Product product={product} />
                       </Grid>

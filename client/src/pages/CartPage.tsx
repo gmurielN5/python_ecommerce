@@ -75,7 +75,11 @@ const CartPage: React.FC = () => {
   return (
     <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
       <Grid container spacing={2}>
-        <Grid item md={8}>
+        <Grid
+          size={{
+            md: 8,
+          }}
+        >
           <Typography variant="h4" sx={{ mb: 2 }}>
             Shopping Cart
           </Typography>
@@ -95,23 +99,45 @@ const CartPage: React.FC = () => {
             <List>
               {cartItems.map((item) => (
                 <ListItem key={item._id}>
-                  <Grid container spacing={2} alignItems="center">
-                    <Grid item md={2}>
+                  <Grid
+                    container
+                    spacing={2}
+                    sx={{
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Grid
+                      size={{
+                        md: 2,
+                      }}
+                    >
                       <img
                         src={item.image}
                         alt={item.name}
                         style={{ width: '100%', borderRadius: '4px' }}
                       />
                     </Grid>
-                    <Grid item md={3}>
+                    <Grid
+                      size={{
+                        md: 3,
+                      }}
+                    >
                       <Link to={`/product/${item._id}`}>
                         {item.name}
                       </Link>
                     </Grid>
-                    <Grid item md={2}>
+                    <Grid
+                      size={{
+                        md: 2,
+                      }}
+                    >
                       ${item.price}
                     </Grid>
-                    <Grid item md={3}>
+                    <Grid
+                      size={{
+                        md: 3,
+                      }}
+                    >
                       <Select
                         value={item.quantity}
                         onChange={(e) => handleChange(e, item._id)}
@@ -126,7 +152,11 @@ const CartPage: React.FC = () => {
                         )}
                       </Select>
                     </Grid>
-                    <Grid item md={1}>
+                    <Grid
+                      size={{
+                        md: 1,
+                      }}
+                    >
                       <Button
                         type="button"
                         color="secondary"
@@ -143,7 +173,11 @@ const CartPage: React.FC = () => {
             </List>
           )}
         </Grid>
-        <Grid item md={4}>
+        <Grid
+          size={{
+            md: 4,
+          }}
+        >
           <Card>
             <CardContent>
               <Typography variant="h5">

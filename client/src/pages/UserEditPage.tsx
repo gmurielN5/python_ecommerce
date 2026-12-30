@@ -35,7 +35,9 @@ type UserEditFormProps = {
   userProfile: UserProfileType;
 };
 
-const UserEditForm: React.FC<UserEditFormProps> = ({ userProfile }) => {
+const UserEditForm: React.FC<UserEditFormProps> = ({
+  userProfile,
+}) => {
   const [name, setName] = useState(userProfile.name);
   const [username, setUsername] = useState(userProfile.username);
   const [isAdmin, setIsAdmin] = useState(userProfile.isAdmin);
@@ -57,7 +59,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({ userProfile }) => {
   return (
     <form onSubmit={submitHandler}>
       <Grid container spacing={2}>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -69,7 +71,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({ userProfile }) => {
             onChange={(e) => setName(e.target.value)}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             fullWidth
             required
@@ -81,7 +83,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({ userProfile }) => {
             onChange={(e) => setUsername(e.target.value)}
           />
         </Grid>
-        <Grid item xs={12} container justifyContent="flex-end">
+        <Grid
+          container
+          size={12}
+          sx={{
+            justifyContent: 'flex-end',
+          }}
+        >
           <FormControl component="fieldset">
             <FormControlLabel
               sx={{ mr: 0 }}
@@ -96,7 +104,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({ userProfile }) => {
             />
           </FormControl>
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Button
             type="submit"
             variant="contained"
@@ -143,7 +151,10 @@ const UserEditPage: React.FC = () => {
         ) : (
           <>
             {loading && <Loader />}
-            <UserEditForm key={userProfile._id} userProfile={userProfile} />
+            <UserEditForm
+              key={userProfile._id}
+              userProfile={userProfile}
+            />
           </>
         )}
       </Container>

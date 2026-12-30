@@ -71,7 +71,11 @@ const ProfilePage: React.FC = () => {
   return (
     <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
       <Grid container spacing={2}>
-        <Grid item md={3}>
+        <Grid
+          size={{
+            md: 3,
+          }}
+        >
           <Typography variant="h4" sx={{ mb: 2 }}>
             User Profile
           </Typography>
@@ -88,7 +92,7 @@ const ProfilePage: React.FC = () => {
           {loading && <Loader />}
           <form onSubmit={submitHandler}>
             <Grid container spacing={2}>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <TextField
                   required
                   fullWidth
@@ -98,7 +102,7 @@ const ProfilePage: React.FC = () => {
                   onChange={(e) => setName(e.target.value)}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <TextField
                   required
                   fullWidth
@@ -108,7 +112,7 @@ const ProfilePage: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <TextField
                   fullWidth
                   id="password"
@@ -118,7 +122,7 @@ const ProfilePage: React.FC = () => {
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <TextField
                   fullWidth
                   id="passwordConfirm"
@@ -128,7 +132,7 @@ const ProfilePage: React.FC = () => {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <Button
                   type="submit"
                   variant="contained"
@@ -141,7 +145,11 @@ const ProfilePage: React.FC = () => {
             </Grid>
           </form>
         </Grid>
-        <Grid item md={9}>
+        <Grid
+          size={{
+            md: 9,
+          }}
+        >
           <Typography variant="h4" sx={{ mb: 2 }}>
             My Orders
           </Typography>

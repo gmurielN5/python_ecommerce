@@ -12,11 +12,13 @@ export const Paginate: React.FC<{
   }
   return (
     <Box
-      display="flex"
-      flexDirection="column"
-      justifyContent="center"
-      alignItems="center"
-      sx={{ m: 2 }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        m: 2,
+      }}
     >
       <Pagination
         page={page}

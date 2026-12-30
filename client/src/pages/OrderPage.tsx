@@ -105,7 +105,11 @@ const OrderPage: React.FC = () => {
                 Order: {order._id}
               </Typography>
               <Grid container spacing={2}>
-                <Grid item md={8}>
+                <Grid
+                  size={{
+                    md: 8,
+                  }}
+                >
                   <Card>
                     <CardContent>
                       <Typography variant="h5">Shipping</Typography>
@@ -201,7 +205,11 @@ const OrderPage: React.FC = () => {
                     </CardContent>
                   </Card>
                 </Grid>
-                <Grid item md={4}>
+                <Grid
+                  size={{
+                    md: 4,
+                  }}
+                >
                   <Card>
                     <CardContent>
                       <Typography variant="h5" sx={{ mb: 2 }}>

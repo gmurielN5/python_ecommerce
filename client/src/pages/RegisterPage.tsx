@@ -68,7 +68,7 @@ const RegisterPage: React.FC = () => {
       {loading && <Loader />}
       <form onSubmit={submitHandler}>
         <Grid container spacing={2}>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <TextField
               required
               fullWidth
@@ -80,7 +80,7 @@ const RegisterPage: React.FC = () => {
               onChange={(e) => setName(e.target.value)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <TextField
               required
               fullWidth
@@ -92,7 +92,7 @@ const RegisterPage: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <TextField
               required
               fullWidth
@@ -105,7 +105,7 @@ const RegisterPage: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <TextField
               required
               fullWidth
@@ -118,7 +118,7 @@ const RegisterPage: React.FC = () => {
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Button
               type="submit"
               variant="contained"
@@ -132,8 +132,13 @@ const RegisterPage: React.FC = () => {
         </Grid>
       </form>
 
-      <Grid container justifyContent="flex-end">
-        <Grid item>
+      <Grid
+        container
+        sx={{
+          justifyContent: 'flex-end',
+        }}
+      >
+        <Grid>
           Have an Account?{' '}
           <Link
             to={redirect ? `/login?redirect=${redirect}` : '/login'}

@@ -46,7 +46,7 @@ const PaymentPage: React.FC = () => {
           </Typography>
           <form onSubmit={submitHandler}>
             <Grid container spacing={2}>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <FormControl component="fieldset">
                   <FormLabel component="legend">
                     Select Method
@@ -64,7 +64,7 @@ const PaymentPage: React.FC = () => {
                     />
                   </RadioGroup>
                 </FormControl>
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <Button
                     type="submit"
                     variant="contained"

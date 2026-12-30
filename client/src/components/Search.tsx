@@ -33,19 +33,21 @@ export const Search: React.FC = () => {
       onChange={(e) => setKeyword(e.target.value)}
       variant="outlined"
       placeholder="Search..."
-      InputProps={{
-        endAdornment: (
-          <InputAdornment position="end">
-            {keyword && (
-              <IconButton onClick={handleClear}>
-                <ClearIcon />
+      slotProps={{
+        input: {
+          endAdornment: (
+            <InputAdornment position="end">
+              {keyword && (
+                <IconButton onClick={handleClear}>
+                  <ClearIcon />
+                </IconButton>
+              )}
+              <IconButton onClick={submitHandler}>
+                <SearchIcon />
               </IconButton>
-            )}
-            <IconButton onClick={submitHandler}>
-              <SearchIcon />
-            </IconButton>
-          </InputAdornment>
-        ),
+            </InputAdornment>
+          ),
+        },
       }}
     />
   );

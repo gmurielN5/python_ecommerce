@@ -30,13 +30,21 @@ export const Product: React.FC<{ product: ProductType }> = ({
             {product.name}
           </Typography>
         </Link>
-        <Box mt={2}>
+        <Box
+          sx={{
+            mt: 2,
+          }}
+        >
           <BasicRating
             value={product.rating}
             text={`${product.numReviews} reviews`}
           />
         </Box>
-        <Box mt={2}>
+        <Box
+          sx={{
+            mt: 2,
+          }}
+        >
           <Typography variant="h6" component="div">
             £{product.price}
           </Typography>

@@ -79,13 +79,19 @@ const ProductsListPage: React.FC = () => {
 
   return (
     <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
-      <Grid container alignItems="center" mb={2}>
-        <Grid item xs={6}>
+      <Grid
+        container
+        sx={{
+          alignItems: 'center',
+          mb: 2,
+        }}
+      >
+        <Grid size={6}>
           <Typography component="h1" variant="h5">
             Products
           </Typography>
         </Grid>
-        <Grid item xs={6} sx={{ textAlign: 'right' }}>
+        <Grid sx={{ textAlign: 'right' }} size={6}>
           <Button
             variant="contained"
             color="primary"

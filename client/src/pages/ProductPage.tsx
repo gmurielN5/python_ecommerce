@@ -105,13 +105,13 @@ const ProductPage: React.FC = () => {
         <>
           {!product ? null : (
             <>
-              <Grid
-                container
-                spacing={2}
-                sx={{ mt: 2 }}
-                maxWidth="false"
-              >
-                <Grid item xs={12} md={6}>
+              <Grid container spacing={2} sx={{ mt: 2 }}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 6,
+                  }}
+                >
                   <Box
                     component="img"
                     src={product.image}
@@ -119,7 +119,12 @@ const ProductPage: React.FC = () => {
                     sx={{ width: '100%' }}
                   />
                 </Grid>
-                <Grid item xs={12} md={6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 6,
+                  }}
+                >
                   <List>
                     <ListItem>
                       <Typography variant="h3">
@@ -149,11 +154,14 @@ const ProductPage: React.FC = () => {
                     </ListItem>
                     {product.countInStock > 0 && (
                       <ListItem>
-                        <Grid container alignItems="center">
-                          <Grid item xs={6}>
+                        <Grid
+                          container
+                          sx={{ alignItems: 'center', width: '100%' }}
+                        >
+                          <Grid size={6}>
                             <Typography>Qty</Typography>
                           </Grid>
-                          <Grid item xs={6}>
+                          <Grid size={6}>
                             <FormControl
                               fullWidth
                               variant="outlined"
@@ -195,13 +203,8 @@ const ProductPage: React.FC = () => {
                   </List>
                 </Grid>
               </Grid>
-              <Grid
-                container
-                spacing={2}
-                sx={{ mt: 2 }}
-                maxWidth="false"
-              >
-                <Grid item xs={12}>
+              <Grid container spacing={2} sx={{ mt: 2 }}>
+                <Grid size={12}>
                   <Typography variant="h5">Reviews</Typography>
                   {product.reviews.length === 0 && (
                     <Box sx={{ marginTop: 2 }}>
@@ -218,6 +221,10 @@ const ProductPage: React.FC = () => {
                       <ListItem key={review._id} divider>
                         <ListItemText
                           primary={<strong>{review.name}</strong>}
+                          // The default <p> can't contain the comment's <p>
+                          slotProps={{
+                            secondary: { component: 'div' },
+                          }}
                           secondary={
                             <>
                               <Rating
@@ -241,7 +248,7 @@ const ProductPage: React.FC = () => {
                       {userInfo ? (
                         <form onSubmit={submitHandler}>
                           <Grid container spacing={2}>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                               <FormControl
                                 fullWidth
                                 variant="outlined"
@@ -279,7 +286,7 @@ const ProductPage: React.FC = () => {
                                 </Select>
                               </FormControl>
                             </Grid>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                               <TextField
                                 id="comment"
                                 label="Review"
@@ -293,7 +300,7 @@ const ProductPage: React.FC = () => {
                                 }
                               />
                             </Grid>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                               <Button
                                 disabled={loading}
                                 type="submit"

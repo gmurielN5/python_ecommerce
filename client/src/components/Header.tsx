@@ -73,7 +73,11 @@ export const Header: React.FC = () => {
         </Typography>
 
         <Search />
-        <Box ml="auto">
+        <Box
+          sx={{
+            ml: 'auto',
+          }}
+        >
           <Button color="inherit" component={Link} to="/cart">
             <ShoppingBagOutlinedIcon />
           </Button>
