@@ -23,8 +23,10 @@ import {
   IconButton,
 } from '@mui/material';
 
-import CheckIcon from '@mui/icons-material/Check';
-import InfoIcon from '@mui/icons-material/Info';
+import {
+  Check as CheckIcon,
+  Info as InfoIcon,
+} from '@mui/icons-material';
 
 import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';

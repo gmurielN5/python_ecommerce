@@ -13,8 +13,14 @@ import {
 import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';
 
-import Carousel from 'react-material-ui-carousel';
+import CarouselModule from 'react-material-ui-carousel';
 import { Paper, Button } from '@mui/material';
+
+// This package is CommonJS only, so Vite 8 imports its exports object
+// instead of the component. Remove this when the carousel is replaced.
+const Carousel =
+  (CarouselModule as unknown as { default?: typeof CarouselModule })
+    .default ?? CarouselModule;
 
 export const ProductCarousel: React.FC = () => {
   const dispatch = useAppDispatch();

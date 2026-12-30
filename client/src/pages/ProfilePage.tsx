@@ -30,22 +30,20 @@ import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';
 
 const ProfilePage: React.FC = () => {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const user = useAppSelector(selectUser);
+  const [name, setName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [message, setMessage] = useState('');
 
   const dispatch = useAppDispatch();
-  const user = useAppSelector(selectUser);
   const loading = useAppSelector(selectUserLoading);
   const error = useAppSelector(selectUserError);
   const ordersList = useAppSelector(selectOrderList);
 
   useEffect(() => {
     if (user) {
-      setName(user.name);
-      setEmail(user.email);
       dispatch(getUserOrdersList());
     }
   }, [user, dispatch]);

@@ -32,7 +32,7 @@ import {
   SelectChangeEvent,
 } from '@mui/material';
 
-import DeleteIcon from '@mui/icons-material/Delete';
+import { Delete as DeleteIcon } from '@mui/icons-material';
 
 import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';

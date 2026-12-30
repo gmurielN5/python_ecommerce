@@ -19,9 +19,11 @@ import {
   Button,
 } from '@mui/material';
 import Logo from '../assets/logo.svg';
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
-import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
-import ArrowDropDownOutlinedIcon from '@mui/icons-material/ArrowDropDownOutlined';
+import {
+  ShoppingBagOutlined as ShoppingBagOutlinedIcon,
+  LoginOutlined as LoginOutlinedIcon,
+  ArrowDropDownOutlined as ArrowDropDownOutlinedIcon,
+} from '@mui/icons-material';
 
 export const Header: React.FC = () => {
   const [anchorElUser, setAnchorElUser] =

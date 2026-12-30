@@ -13,6 +13,7 @@ import {
   selectError,
   selectProduct,
   clearProduct,
+  ProductType,
 } from '../store/products/productsSlice';
 
 import {
@@ -34,36 +35,21 @@ import {
 import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';
 
-const ProductEditPage: React.FC = () => {
-  const { id } = useParams<string>();
+type ProductEditFormProps = {
+  product: ProductType;
+};
 
-  const [name, setName] = useState<string>('');
-  const [price, setPrice] = useState<number>(0);
-  const [brand, setBrand] = useState<string>('');
-  const [category, setCategory] = useState<string>('');
-  const [countInStock, setCountInStock] = useState<number>(0);
-  const [description, setDescription] = useState<string>('');
-  const [imageFile, setImageFile] = useState<File | null>();
-  const [image, setImage] = useState<string>('');
+const ProductEditForm: React.FC<ProductEditFormProps> = ({ product }) => {
+  const [name, setName] = useState(product.name);
+  const [price, setPrice] = useState(product.price);
+  const [brand, setBrand] = useState(product.brand);
+  const [category, setCategory] = useState(product.category);
+  const [countInStock, setCountInStock] = useState(product.countInStock);
+  const [description, setDescription] = useState(product.description);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [image, setImage] = useState(product.image);
 
   const dispatch = useAppDispatch();
-  const product = useAppSelector(selectProduct);
-  const loading = useAppSelector(selectLoading);
-  const error = useAppSelector(selectError);
-
-  useEffect(() => {
-    if (!product || product._id !== Number(id)) {
-      dispatch(productDetails(Number(id)));
-    } else {
-      setName(product.name);
-      setPrice(product.price);
-      setImage(product.image);
-      setBrand(product.brand);
-      setCategory(product.category);
-      setCountInStock(product.countInStock);
-      setDescription(product.description);
-    }
-  }, [dispatch, product, id]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0] || null;
@@ -79,10 +65,9 @@ const ProductEditPage: React.FC = () => {
 
   const submitHandler = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const productId = Number(id);
     dispatch(
       updateProduct({
-        _id: productId,
+        _id: product._id,
         name,
         price,
         image,
@@ -98,9 +83,148 @@ const ProductEditPage: React.FC = () => {
     }
     const formData = new FormData();
     formData.append('image', imageFile);
-    formData.append('product_id', id as string);
+    formData.append('product_id', String(product._id));
     dispatch(uploadImage(formData));
   };
+
+  return (
+    <form onSubmit={submitHandler}>
+      <Grid container spacing={2}>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            required
+            id="name"
+            label="Name"
+            name="name"
+            placeholder="Enter name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            required
+            id="price"
+            label="Price"
+            name="price"
+            type="number"
+            placeholder="Enter price"
+            value={price}
+            onChange={(e) => setPrice(Number(e.target.value))}
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <Box sx={{ mt: 2, mb: 2 }}>
+            <Typography
+              variant="body1"
+              component="label"
+              htmlFor="formFile"
+            >
+              Upload Image
+            </Typography>
+            <Input
+              id="formFile"
+              type="file"
+              inputProps={{ accept: 'image/*' }}
+              onChange={handleFileChange}
+              fullWidth
+            />
+          </Box>
+          {image && (
+            <Box sx={{ mt: 2, mb: 2 }}>
+              <img
+                src={image}
+                alt="Preview"
+                style={{ maxWidth: '100%', height: 'auto' }}
+              />
+            </Box>
+          )}
+        </Grid>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            required
+            id="brand"
+            label="Brand"
+            name="brand"
+            placeholder="Enter brand"
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            required
+            id="countinstock"
+            label="Stock"
+            name="countinstock"
+            type="number"
+            placeholder="Enter stock"
+            value={countInStock}
+            onChange={(e) =>
+              setCountInStock(Number(e.target.value))
+            }
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            required
+            id="category"
+            label="Category"
+            name="category"
+            placeholder="Enter category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            required
+            id="description"
+            label="Description"
+            name="description"
+            placeholder="Enter description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            multiline
+            rows={4}
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            fullWidth
+          >
+            Submit
+          </Button>
+        </Grid>
+      </Grid>
+    </form>
+  );
+};
+
+const ProductEditPage: React.FC = () => {
+  const { id } = useParams<string>();
+
+  const dispatch = useAppDispatch();
+  const product = useAppSelector(selectProduct);
+  const loading = useAppSelector(selectLoading);
+  const error = useAppSelector(selectError);
+
+  const isLoaded = product?._id === Number(id);
+
+  useEffect(() => {
+    if (!isLoaded) {
+      dispatch(productDetails(Number(id)));
+    }
+  }, [dispatch, isLoaded, id]);
 
   const handleBackClick = () => {
     dispatch(clearProduct());
@@ -115,132 +239,17 @@ const ProductEditPage: React.FC = () => {
         <Typography component="h1" variant="h4" sx={{ mb: 2 }}>
           Edit Product
         </Typography>
-        {loading ? (
-          <Loader />
-        ) : error ? (
+        {error ? (
           <Message severity="error">
             <>{error}</>
           </Message>
+        ) : !product || !isLoaded ? (
+          <Loader />
         ) : (
-          <form onSubmit={submitHandler}>
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="name"
-                  label="Name"
-                  name="name"
-                  placeholder="Enter name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="price"
-                  label="Price"
-                  name="price"
-                  type="number"
-                  placeholder="Enter price"
-                  value={price}
-                  onChange={(e) => setPrice(Number(e.target.value))}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <Box sx={{ mt: 2, mb: 2 }}>
-                  <Typography
-                    variant="body1"
-                    component="label"
-                    htmlFor="formFile"
-                  >
-                    Upload Image
-                  </Typography>
-                  <Input
-                    id="formFile"
-                    type="file"
-                    inputProps={{ accept: 'image/*' }}
-                    onChange={handleFileChange}
-                    fullWidth
-                  />
-                </Box>
-                {image && (
-                  <Box sx={{ mt: 2, mb: 2 }}>
-                    <img
-                      src={image}
-                      alt="Preview"
-                      style={{ maxWidth: '100%', height: 'auto' }}
-                    />
-                  </Box>
-                )}
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="brand"
-                  label="Brand"
-                  name="brand"
-                  placeholder="Enter brand"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="countinstock"
-                  label="Stock"
-                  name="countinstock"
-                  type="number"
-                  placeholder="Enter stock"
-                  value={countInStock}
-                  onChange={(e) =>
-                    setCountInStock(Number(e.target.value))
-                  }
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="category"
-                  label="Category"
-                  name="category"
-                  placeholder="Enter category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="description"
-                  label="Description"
-                  name="description"
-                  placeholder="Enter description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  multiline
-                  rows={4}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                >
-                  Submit
-                </Button>
-              </Grid>
-            </Grid>
-          </form>
+          <>
+            {loading && <Loader />}
+            <ProductEditForm key={product._id} product={product} />
+          </>
         )}
       </Container>
     </Container>

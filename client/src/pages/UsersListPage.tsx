@@ -25,9 +25,11 @@ import {
   IconButton,
 } from '@mui/material';
 
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import CheckIcon from '@mui/icons-material/Check';
+import {
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  Check as CheckIcon,
+} from '@mui/icons-material';
 
 import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';

@@ -156,7 +156,7 @@ def updateOrderToPaid(request, pk):
     order.isPaid = True
     order.paidAt = timezone.now()
     order.save()
-    return Response('Order was paid')
+    return Response(OrderSerializer(order, many=False).data)
 
 
 @api_view(['PUT'])
@@ -168,4 +168,4 @@ def updateOrderToDelivered(request, pk):
     order.deliveredAt = timezone.now()
     order.save()
 
-    return Response('Order was delivered')
+    return Response(OrderSerializer(order, many=False).data)

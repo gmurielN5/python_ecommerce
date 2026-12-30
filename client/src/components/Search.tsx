@@ -3,8 +3,10 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { TextField, InputAdornment, IconButton } from '@mui/material';
 
-import SearchIcon from '@mui/icons-material/Search';
-import ClearIcon from '@mui/icons-material/Clear';
+import {
+  Search as SearchIcon,
+  Clear as ClearIcon,
+} from '@mui/icons-material';
 
 export const Search: React.FC = () => {
   const [keyword, setKeyword] = useState<string>('');

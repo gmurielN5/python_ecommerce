@@ -116,9 +116,9 @@ export const orderSlice = createAppSlice({
       .addCase(payOrder.pending, (state) => {
         state.loading = true;
       })
-      .addCase(payOrder.fulfilled, (state) => {
+      .addCase(payOrder.fulfilled, (state, action) => {
         state.loading = false;
-        state.order?.isPaid ? true : false;
+        state.order = action.payload;
       })
       .addCase(payOrder.rejected, (state, action) => {
         state.loading = false;
@@ -127,9 +127,9 @@ export const orderSlice = createAppSlice({
       .addCase(deliverOrder.pending, (state) => {
         state.loading = true;
       })
-      .addCase(deliverOrder.fulfilled, (state) => {
+      .addCase(deliverOrder.fulfilled, (state, action) => {
         state.loading = false;
-        state.order?.isDelivered ? true : false;
+        state.order = action.payload;
       })
       .addCase(deliverOrder.rejected, (state, action) => {
         state.loading = false;

@@ -68,10 +68,31 @@ class PayOrderTests(APITestCase):
 
     def test_admin_can_mark_order_paid(self):
         self.client.force_authenticate(self.admin)
-        self.assertEqual(self.client.put(self.url).status_code, 200)
+        response = self.client.put(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['isPaid'])  # the client displays it
         self.order.refresh_from_db()
         self.assertTrue(self.order.isPaid)
         self.assertIsNotNone(self.order.paidAt)
+
+
+class DeliverOrderTests(APITestCase):
+    def setUp(self):
+        self.user = make_user('user@example.com')
+        self.admin = make_user('admin@example.com', is_staff=True)
+        order = Order.objects.create(user=self.user)
+        self.url = f'/api/orders/{order._id}/deliver/'
+
+    def test_customer_cannot_mark_order_delivered(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.put(self.url).status_code, 403)
+
+    def test_admin_gets_the_delivered_order_back(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.put(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['isDelivered'])
+        self.assertIsNotNone(response.data['deliveredAt'])
 
 
 class CreateOrderTests(APITestCase):
