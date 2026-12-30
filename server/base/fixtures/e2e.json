@@ -14,5 +14,21 @@
       "countInStock": 5,
       "createdAt": "2026-01-01T00:00:00Z"
     }
+  },
+  {
+    "model": "base.product",
+    "pk": 2,
+    "fields": {
+      "name": "Test candle",
+      "image": "",
+      "brand": "Elem",
+      "category": "Home",
+      "description": "A candle for the browser tests",
+      "rating": "5.00",
+      "numReviews": 0,
+      "price": "5.00",
+      "countInStock": 3,
+      "createdAt": "2026-01-01T00:00:00Z"
+    }
   }
 ]

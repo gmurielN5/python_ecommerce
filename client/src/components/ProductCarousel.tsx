@@ -13,14 +13,8 @@ import {
 import { Loader } from '../components/Loader';
 import { Message } from '../components/Message';
 
-import CarouselModule from 'react-material-ui-carousel';
+import { Carousel } from '../components/Carousel';
 import { Paper, Button } from '@mui/material';
-
-// This package is CommonJS only, so Vite 8 imports its exports object
-// instead of the component. Remove this when the carousel is replaced.
-const Carousel =
-  (CarouselModule as unknown as { default?: typeof CarouselModule })
-    .default ?? CarouselModule;
 
 export const ProductCarousel: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -45,9 +39,9 @@ export const ProductCarousel: React.FC = () => {
           ) : (
             <>
               {!topRatedProducts.length ? null : (
-                <Carousel navButtonsAlwaysVisible={true}>
-                  {topRatedProducts.map((product, i) => (
-                    <Paper key={i}>
+                <Carousel label="Top rated products">
+                  {topRatedProducts.map((product) => (
+                    <Paper key={product._id} sx={{ textAlign: 'center', pb: 2 }}>
                       <Link to={`/product/${product._id}`}>
                         <img
                           width={640}
@@ -55,13 +49,14 @@ export const ProductCarousel: React.FC = () => {
                           src={`${product.image}`}
                           alt={product.name}
                           loading="lazy"
+                          style={{ maxWidth: '100%', height: 'auto' }}
                         />
                         <h2>{product.name}</h2>
                         <p>£{product.price}</p>
-                        <Button className="CheckButton">
-                          Check it out!
-                        </Button>
                       </Link>
+                      <Button component={Link} to={`/product/${product._id}`}>
+                        Check it out!
+                      </Button>
                     </Paper>
                   ))}
                 </Carousel>

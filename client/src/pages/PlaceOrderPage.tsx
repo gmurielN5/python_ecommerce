@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react';
+import { Fragment, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -161,8 +161,8 @@ const PlaceOrderPage: React.FC = () => {
                     ) : (
                       <List sx={{ p: 0 }}>
                         {cartItems.map((item, index) => (
-                          <>
-                            <ListItem key={index} sx={{ px: 0 }}>
+                          <Fragment key={item._id}>
+                            <ListItem sx={{ px: 0 }}>
                               <ListItemAvatar>
                                 <Avatar
                                   variant="rounded"
@@ -191,7 +191,7 @@ const PlaceOrderPage: React.FC = () => {
                             {index < cartItems.length - 1 && (
                               <Divider />
                             )}
-                          </>
+                          </Fragment>
                         ))}
                       </List>
                     )}
