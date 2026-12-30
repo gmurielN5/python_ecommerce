@@ -1,14 +1,20 @@
 import os
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import SimpleTestCase
+from django.db import connection
+from django.test import (
+    SimpleTestCase, TransactionTestCase, skipUnlessDBFeature)
 from rest_framework.test import APITestCase
 
 from base.models import Order, Product
+from base.views.order_views import InvalidOrder, createOrder
 
 
 def make_user(email, **extra):
@@ -140,6 +146,44 @@ class CreateOrderTests(APITestCase):
             [self.item(self.product, 1)], shippingAddress=None))
         self.assertRejected(self.place(
             [self.item(self.product, 1)], paymentMethod=''))
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class SimultaneousOrderTests(TransactionTestCase):
+    """Needs real row locks, so it's skipped on SQLite and runs in CI."""
+
+    def test_last_item_is_only_sold_once(self):
+        user = make_user('user@example.com')
+        product = Product.objects.create(
+            name='Candle', price=Decimal('5.00'), countInStock=1)
+        data = {
+            'orderItems': [{'_id': product._id, 'quantity': 1}],
+            'paymentMethod': 'PayPal',
+            'shippingAddress': {},
+        }
+        create = Order.objects.create
+
+        def slow_create(**kwargs):
+            # Pause between the stock check and the stock update
+            time.sleep(0.3)
+            return create(**kwargs)
+
+        def buy(_):
+            try:
+                createOrder(user, data)
+                return 'sold'
+            except InvalidOrder:
+                return 'rejected'
+            finally:
+                connection.close()
+
+        with patch.object(Order.objects, 'create', slow_create):
+            with ThreadPoolExecutor(4) as pool:
+                results = list(pool.map(buy, range(4)))
+
+        self.assertEqual(sorted(results), ['rejected'] * 3 + ['sold'])
+        product.refresh_from_db()
+        self.assertEqual(product.countInStock, 0)
 
 
 class SettingsTests(SimpleTestCase):
