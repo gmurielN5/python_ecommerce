@@ -9,6 +9,6 @@ from .settings import BASE_DIR  # noqa: E402
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.local.sqlite3',
+        'NAME': BASE_DIR / os.getenv('SQLITE_FILE', 'db.local.sqlite3'),
     }
 }
