@@ -1,9 +1,9 @@
 FROM node:22-alpine as builder
 WORKDIR /app
-COPY ./package.json ./
-RUN yarn install
+COPY ./package.json ./package-lock.json ./
+RUN npm ci
 COPY . .
-RUN yarn run build
+RUN npm run build
 
 FROM nginx
 EXPOSE 3000
