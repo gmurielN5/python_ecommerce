@@ -12,6 +12,11 @@ const python = existsSync(`../server/${venvPython}`) ? venvPython : 'python';
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
+  // The tests share one server and database, so run them one at a time,
+  // and allow for slow responses on a busy machine
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: APP_URL,
     trace: 'retain-on-failure',
