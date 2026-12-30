@@ -94,15 +94,30 @@ jobs:
           name: playwright-results
           path: client/test-results
 
-  docker:
-    name: Docker build (${{ matrix.image }})
+  live-setup:
+    name: Live setup
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [server, client, nginx]
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
+      PGUSER: postgres
+      PGHOST: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: postgres_password
+      PGPORT: '5432'
+      DJANGO_SECRET_KEY: only-used-for-this-check-in-ci-0123456789
+      DJANGO_ALLOWED_HOSTS: localhost
     steps:
       - uses: actions/checkout@v7
-      # Builds the image that would be deployed, without publishing it
-      - run: docker build ./${{ matrix.image }}
+      # Builds the images that would be deployed, without publishing them
+      - run: docker compose up --build --detach
+      - name: Check the shop, API and images through nginx
+        run: |
+          get() { curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors "http://localhost$1"; }
+          get /api/products/ | grep '"products"'
+          get / | grep '<div id="root">'
+          get /product/1 | grep '<div id="root">'
+          get /images/candle.jpg | file - | grep JPEG
+      - name: Show the logs if a check failed
+        if: failure()
+        run: docker compose logs

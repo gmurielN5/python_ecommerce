@@ -11,5 +11,6 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 # Copy the rest of the application code
 COPY . /app/
 
-# Run database migrations and then start the Django development server
-CMD ["sh", "-c", "python manage.py makemigrations base && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+# Apply database migrations, then start the server. One worker with threads
+# keeps memory within the limit set in docker-compose.yml.
+CMD ["sh", "-c", "python manage.py migrate && exec gunicorn backend.wsgi:application --bind 0.0.0.0:8000 --workers 1 --threads 4 --access-logfile -"]

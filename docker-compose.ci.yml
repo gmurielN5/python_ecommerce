@@ -1,0 +1,20 @@
+# Runs the live setup in CI, with images built from the current code:
+# docker compose -f docker-compose.yml -f docker-compose.ci.yml up --build
+services:
+  postgres:
+    image: 'postgres:17'
+    environment:
+      - POSTGRES_PASSWORD=postgres_password
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      retries: 20
+  client:
+    build: ./client
+  server:
+    build: ./server
+    depends_on:
+      postgres:
+        condition: service_healthy
+  nginx:
+    build: ./nginx

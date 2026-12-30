@@ -1,24 +1,34 @@
-version: '3'
 services:
   client:
-    image: 'gmuriel79/elem-client'
+    image: 'gmuriel79/elem-client:latest'
     mem_limit: 128m
-    hostname: client
+    restart: unless-stopped
   server:
-    image: 'gmuriel79/elem-server'
-    mem_limit: 128m
-    hostname: api
+    image: 'gmuriel79/elem-server:latest'
+    mem_limit: 192m
+    restart: unless-stopped
     environment:
-      - PGUSER=$PGUSER
-      - PGHOST=$PGHOST
-      - PGDATABASE=$PGDATABASE
-      - PGPASSWORD=$PGPASSWORD
-      - PGPORT=$PGPORT
+      - POSTGRES_USER=$PGUSER
+      - POSTGRES_HOST=$PGHOST
+      - POSTGRES_DB=$PGDATABASE
+      - POSTGRES_PASSWORD=$PGPASSWORD
+      - POSTGRES_PORT=$PGPORT
       - DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY
       - DJANGO_ALLOWED_HOSTS=$DJANGO_ALLOWED_HOSTS
+    volumes:
+      # Starts with the images in the repo and keeps uploads between deploys
+      - images:/app/static/images
   nginx:
-    image: 'gmuriel79/elem-nginx'
+    image: 'gmuriel79/elem-nginx:latest'
     mem_limit: 128m
-    hostname: nginx
+    restart: unless-stopped
+    depends_on:
+      - client
+      - server
     ports:
       - '80:80'
+    volumes:
+      - images:/srv/images:ro
+
+volumes:
+  images:

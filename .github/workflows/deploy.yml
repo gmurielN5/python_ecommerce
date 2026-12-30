@@ -26,21 +26,31 @@ jobs:
         with:
           context: ./server
           push: true
-          tags: ${{ secrets.DOCKER_USERNAME }}/elem-server:latest
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/elem-server:latest
+            ${{ secrets.DOCKER_USERNAME }}/elem-server:${{ github.sha }}
 
       - name: Build & Push Client
         uses: docker/build-push-action@v5
         with:
           context: ./client
           push: true
-          tags: ${{ secrets.DOCKER_USERNAME }}/elem-client:latest
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/elem-client:latest
+            ${{ secrets.DOCKER_USERNAME }}/elem-client:${{ github.sha }}
 
       - name: Build & Push Nginx
         uses: docker/build-push-action@v5
         with:
           context: ./nginx
           push: true
-          tags: ${{ secrets.DOCKER_USERNAME }}/elem-nginx:latest
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/elem-nginx:latest
+            ${{ secrets.DOCKER_USERNAME }}/elem-nginx:${{ github.sha }}
+
+      # Otherwise the server may keep running an older "latest" image
+      - name: Use the images from this commit
+        run: sed -i "s/:latest/:${GITHUB_SHA}/" docker-compose.yml
 
       - name: Generate deployment package
         run: zip -r deploy.zip . -x '*.git*'
