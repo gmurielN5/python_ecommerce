@@ -11,7 +11,7 @@
 
 ## First time
 
-1. **Neon**: create a project in the Frankfurt region and copy its connection string (`postgresql://...`).
+1. **Neon**: create a project in the Frankfurt region and click **Connect** and copy the connection string. It starts with `postgresql://` and contains the database password, so keep it private.
 2. **Cloudinary**: create an account and copy the API environment variable. Use only the part starting with `cloudinary://`.
 3. **Render**: choose New > Blueprint and pick this repository and branch. Paste the two values above as `DATABASE_URL` and `CLOUDINARY_URL`.
 
@@ -21,16 +21,23 @@ If the client build stops with `API_ORIGIN: parameter not set`, set `API_ORIGIN`
 
 ## Create an admin
 
-Render's free plan has no shell, so run this on your own computer against the Neon database:
+Render's free plan has no shell, so run this on your own computer. It needs the Python environment from the [README](README.md#run-it-locally).
+
+Open a new terminal in the project folder and run:
 
 ```sh
 cd server
-read -rs DATABASE_URL && export DATABASE_URL   # paste the Neon address, then press Enter
+read -rs DATABASE_URL && export DATABASE_URL
+```
+
+Paste the Neon connection string and press Enter. Nothing shows as you paste. Then run:
+
+```sh
 DEBUG=1 .venv/bin/python manage.py createsuperuser
 unset DATABASE_URL
 ```
 
-Use the email address as the username. Sign in on the shop, or at `/admin/` on the API's address.
+Enter the same email address as the username and the email. Sign in on the shop, or at `/admin/` on the API's address.
 
 ## Good to know
 
