@@ -8,8 +8,11 @@ test('the carousel moves between the top rated products', async ({
     name: 'Top rated products',
   });
   // Highest rating first
-  const candle = carousel.getByRole('heading', { name: 'Test candle' });
+  const candle = carousel.getByRole('heading', {
+    name: 'Test candle',
+  });
   const serum = carousel.getByRole('heading', { name: 'Test serum' });
+  await carousel.scrollIntoViewIfNeeded();
   await expect(candle).toBeInViewport();
   await expect(serum).not.toBeInViewport();
 
@@ -24,8 +27,12 @@ test('the carousel moves between the top rated products', async ({
   await carousel.getByRole('button', { name: 'Next slide' }).click();
   await expect(candle).toBeInViewport();
 
-  await carousel.getByRole('button', { name: 'Go to slide 2' }).click();
+  await carousel
+    .getByRole('button', { name: 'Go to slide 2' })
+    .click();
   await expect(serum).toBeInViewport();
-  await carousel.getByRole('link', { name: 'Check it out!' }).last().click();
+  await carousel
+    .getByRole('link', { name: 'Shop Test serum' })
+    .click();
   await expect(page).toHaveURL('/product/1');
 });

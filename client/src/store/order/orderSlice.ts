@@ -16,13 +16,18 @@ import {
   ShippingAddressType,
 } from '../cart/cartSlice';
 
+// An order line has its own id, and points to the product
+type OrderItemType = Omit<CartItemsType, 'countInStock'> & {
+  product: number | null;
+};
+
 export type OrderType = {
   _id: number;
   createdAt: string;
   deliveredAt: string;
   isDelivered: boolean;
   isPaid: boolean;
-  orderItems: CartItemsType[];
+  orderItems: OrderItemType[];
   paidAt: string;
   paymentMethod: string;
   shippingAddress: ShippingAddressType;

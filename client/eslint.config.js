@@ -19,4 +19,33 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ['src/pages/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name=/^(sx|style)$/]',
+          message:
+            'Style a component in src/ui or src/components instead.',
+        },
+      ],
+    },
+  },
+  {
+    // The design system must not depend on the shop
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            '**/store/**',
+            '**/components/**',
+            '**/pages/**',
+          ],
+        },
+      ],
+    },
+  },
 ]);

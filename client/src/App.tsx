@@ -1,6 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 
-import { Header } from './components/Header';
+import { Header } from './components/header/Header';
 import { Footer } from './components/Footer';
 
 import HomePage from './pages/HomePage';
@@ -21,23 +21,21 @@ import ProductsListPage from './pages/ProductListPage';
 import ProductEditPage from './pages/ProductEditPage';
 import OrdersListPage from './pages/OrderListPage';
 
-import { Container } from '@mui/material';
+import { ScrollToTop } from './components/ScrollToTop';
 
-import { styled } from '@mui/material';
-
-const Offset = styled('div')(({ theme }) => theme.mixins.toolbar);
+import { Box } from '@mui/material';
 
 const App: React.FC = () => (
-  <Container
+  <Box
     sx={{
-      display: 'grid',
-      gridTemplateRows: 'auto 1fr auto',
+      display: 'flex',
+      flexDirection: 'column',
       minHeight: '100vh',
+      '& > main': { flexGrow: 1 },
     }}
-    maxWidth={false}
   >
+    <ScrollToTop />
     <Header />
-    <Offset />
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -62,9 +60,8 @@ const App: React.FC = () => (
         </Route>
       </Route>
     </Routes>
-
     <Footer />
-  </Container>
+  </Box>
 );
 
 export default App;

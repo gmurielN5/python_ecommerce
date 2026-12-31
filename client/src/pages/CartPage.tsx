@@ -1,58 +1,46 @@
-import React, { useEffect } from 'react';
-
+import { useEffect } from 'react';
 import {
-  useLocation,
-  useParams,
-  useNavigate,
   Link,
+  useLocation,
+  useNavigate,
+  useParams,
 } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { addToCart } from '../store/cart/cartActions';
-
 import {
   removeItem,
   selectCart,
-  selectCartLoading,
   selectCartError,
 } from '../store/cart/cartSlice';
 
+import { Button, Stack, Typography } from '@mui/material';
+
 import {
-  Container,
-  Grid,
-  Typography,
-  List,
-  ListItem,
-  Button,
-  Select,
-  MenuItem,
-  Card,
-  CardContent,
-  CardActions,
-  SelectChangeEvent,
-} from '@mui/material';
-
-import { Delete as DeleteIcon } from '@mui/icons-material';
-
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
-
-type Params = {
-  id: string;
-};
+  calculateTotals,
+  FREE_DELIVERY_ABOVE,
+} from '../lib/checkout';
+import { formatMoney } from '../lib/money';
+import { LineItem } from '../components/LineItem';
+import { QuantitySelect } from '../components/QuantitySelect';
+import {
+  Columns,
+  DividedList,
+  EmptyState,
+  Message,
+  Page,
+  Panel,
+} from '../ui';
 
 const CartPage: React.FC = () => {
-  const location = useLocation();
-  const { id } = useParams<Params>();
-  const qty = location.search
-    ? Number(location.search.split('=')[1])
-    : 1;
-  const dispatch = useAppDispatch();
-  const cartItems = useAppSelector(selectCart);
-  const loading = useAppSelector(selectCartLoading);
-  const error = useAppSelector(selectCartError);
+  const { search } = useLocation();
+  const { id } = useParams<{ id: string }>();
+  const qty = Number(new URLSearchParams(search).get('qty')) || 1;
 
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const cartItems = useAppSelector(selectCart);
+  const error = useAppSelector(selectCartError);
 
   useEffect(() => {
     if (id) {
@@ -60,160 +48,82 @@ const CartPage: React.FC = () => {
     }
   }, [id, qty, dispatch]);
 
-  const removeFromCartHandler = (id: number) => {
-    dispatch(removeItem(id));
+  const { itemsPrice } = calculateTotals(cartItems);
+  const deliveryNote =
+    itemsPrice > FREE_DELIVERY_ABOVE
+      ? 'Delivery is free on this order.'
+      : `Delivery is free on orders over ${formatMoney(FREE_DELIVERY_ABOVE)}.`;
+
+  const removeHandler = (itemId: number) => {
+    dispatch(removeItem(itemId));
+    // Reloading /cart/1 would add the item again
+    navigate('/cart', { replace: true });
   };
 
-  const handleChange = (
-    event: SelectChangeEvent<number>,
-    id: number
-  ) => {
-    const value = Number(event.target.value);
-    dispatch(addToCart({ id: id, quantity: value }));
-  };
+  if (cartItems.length === 0) {
+    return (
+      <Page title="Your cart">
+        {error && <Message severity="error">{error}</Message>}
+        <EmptyState
+          message="There’s nothing in here yet."
+          action={{ label: 'Browse the collection', to: '/' }}
+        />
+      </Page>
+    );
+  }
 
   return (
-    <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
-      <Grid container spacing={2}>
-        <Grid
-          size={{
-            md: 8,
-          }}
-        >
-          <Typography variant="h4" sx={{ mb: 2 }}>
-            Shopping Cart
+    <Page title="Your cart">
+      {error && <Message severity="error">{error}</Message>}
+      <Columns>
+        <DividedList>
+          {cartItems.map((item) => (
+            <LineItem
+              key={item._id}
+              item={item}
+              productId={item._id}
+              size="large"
+            >
+              <Stack direction="row" spacing={1}>
+                <QuantitySelect
+                  id={`quantity-${item._id}`}
+                  label={`Quantity of ${item.name}`}
+                  hideLabel
+                  stock={item.countInStock}
+                  value={item.quantity}
+                  onChange={(quantity) =>
+                    dispatch(addToCart({ id: item._id, quantity }))
+                  }
+                />
+                <Button
+                  size="small"
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => removeHandler(item._id)}
+                >
+                  Remove
+                </Button>
+              </Stack>
+            </LineItem>
+          ))}
+        </DividedList>
+        <Panel title="Subtotal" sticky>
+          <Typography variant="h3" component="p">
+            {formatMoney(itemsPrice)}
           </Typography>
-          {loading && <Loader />}
-          {error && (
-            <Message severity="error">
-              <>{error}</>
-            </Message>
-          )}
-          {cartItems.length === 0 ? (
-            <Message severity="info">
-              <>
-                Your cart is empty <Link to="/">Go Back</Link>
-              </>
-            </Message>
-          ) : (
-            <List>
-              {cartItems.map((item) => (
-                <ListItem key={item._id}>
-                  <Grid
-                    container
-                    spacing={2}
-                    sx={{
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Grid
-                      size={{
-                        md: 2,
-                      }}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        style={{ width: '100%', borderRadius: '4px' }}
-                      />
-                    </Grid>
-                    <Grid
-                      size={{
-                        md: 3,
-                      }}
-                    >
-                      <Link to={`/product/${item._id}`}>
-                        {item.name}
-                      </Link>
-                    </Grid>
-                    <Grid
-                      size={{
-                        md: 2,
-                      }}
-                    >
-                      ${item.price}
-                    </Grid>
-                    <Grid
-                      size={{
-                        md: 3,
-                      }}
-                    >
-                      <Select
-                        value={item.quantity}
-                        onChange={(e) => handleChange(e, item._id)}
-                        fullWidth
-                      >
-                        {[...Array(item.countInStock).keys()].map(
-                          (x) => (
-                            <MenuItem key={x + 1} value={x + 1}>
-                              {x + 1}
-                            </MenuItem>
-                          )
-                        )}
-                      </Select>
-                    </Grid>
-                    <Grid
-                      size={{
-                        md: 1,
-                      }}
-                    >
-                      <Button
-                        type="button"
-                        color="secondary"
-                        onClick={() =>
-                          removeFromCartHandler(Number(item._id))
-                        }
-                      >
-                        <DeleteIcon />
-                      </Button>
-                    </Grid>
-                  </Grid>
-                </ListItem>
-              ))}
-            </List>
-          )}
-        </Grid>
-        <Grid
-          size={{
-            md: 4,
-          }}
-        >
-          <Card>
-            <CardContent>
-              <Typography variant="h5">
-                Subtotal (
-                {cartItems.reduce(
-                  (acc, item) => acc + item.quantity,
-                  0
-                )}
-                ) items
-              </Typography>
-              <Typography variant="h6">
-                $
-                {cartItems
-                  .reduce(
-                    (acc, item) => acc + item.quantity * item.price,
-                    0
-                  )
-                  .toFixed(2)}
-              </Typography>
-            </CardContent>
-            <CardActions>
-              <Button
-                type="button"
-                fullWidth
-                variant="contained"
-                color="primary"
-                disabled={cartItems.length === 0}
-                onClick={() => navigate('/shipping')}
-              >
-                Proceed To Checkout
-              </Button>
-            </CardActions>
-          </Card>
-        </Grid>
-      </Grid>
-    </Container>
+          <Typography color="textSecondary">
+            {deliveryNote} Tax is added at checkout.
+          </Typography>
+          <Button
+            component={Link}
+            to="/shipping"
+            variant="contained"
+            size="large"
+          >
+            Check out
+          </Button>
+        </Panel>
+      </Columns>
+    </Page>
   );
 };
 

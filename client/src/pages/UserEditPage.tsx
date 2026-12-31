@@ -1,164 +1,87 @@
-import { useEffect, useState, SyntheticEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { Checkbox, FormControlLabel, TextField } from '@mui/material';
 
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   getUserProfile,
   updateUserProfile,
 } from '../store/users/usersActions';
 import {
   selectUserProfile,
-  selectUsersLoading,
   selectUsersError,
+  selectUsersLoading,
   UserProfileType,
 } from '../store/users/usersSlice';
 
-import {
-  Button,
-  Container,
-  Grid,
-  TextField,
-  Typography,
-  FormControl,
-  FormControlLabel,
-  Checkbox,
-} from '@mui/material';
+import { useFields } from '../hooks/useFields';
+import { AsyncContent, Form, Page } from '../ui';
 
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
-
-type Params = {
-  id: string;
-};
-
-type UserEditFormProps = {
-  userProfile: UserProfileType;
-};
-
-const UserEditForm: React.FC<UserEditFormProps> = ({
-  userProfile,
+const UserEditForm: React.FC<{ user: UserProfileType }> = ({
+  user,
 }) => {
-  const [name, setName] = useState(userProfile.name);
-  const [username, setUsername] = useState(userProfile.username);
-  const [isAdmin, setIsAdmin] = useState(userProfile.isAdmin);
+  const { values, field } = useFields({
+    name: user.name,
+    username: user.username,
+  });
+  const [isAdmin, setIsAdmin] = useState(user.isAdmin);
 
   const dispatch = useAppDispatch();
-
-  const submitHandler = (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    dispatch(
-      updateUserProfile({
-        _id: userProfile._id,
-        name,
-        username,
-        isAdmin,
-      })
-    );
-  };
+  const loading = useAppSelector(selectUsersLoading);
 
   return (
-    <form onSubmit={submitHandler}>
-      <Grid container spacing={2}>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="name"
-            label="Name"
-            name="name"
-            placeholder="Enter name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+    <Form
+      onSubmit={() =>
+        dispatch(
+          updateUserProfile({ _id: user._id, ...values, isAdmin })
+        )
+      }
+      submitLabel="Submit"
+      disabled={loading}
+    >
+      <TextField {...field('name')} required label="Name" />
+      <TextField
+        {...field('username')}
+        required
+        label="Email Address"
+      />
+      <FormControlLabel
+        label="Is Admin"
+        control={
+          <Checkbox
+            checked={isAdmin}
+            onChange={(e) => setIsAdmin(e.target.checked)}
           />
-        </Grid>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="username"
-            label="Email Address"
-            name="username"
-            placeholder="Enter Email"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </Grid>
-        <Grid
-          container
-          size={12}
-          sx={{
-            justifyContent: 'flex-end',
-          }}
-        >
-          <FormControl component="fieldset">
-            <FormControlLabel
-              sx={{ mr: 0 }}
-              control={
-                <Checkbox
-                  checked={isAdmin}
-                  onChange={(e) => setIsAdmin(e.target.checked)}
-                  color="primary"
-                />
-              }
-              label="Is Admin"
-            />
-          </FormControl>
-        </Grid>
-        <Grid size={12}>
-          <Button
-            type="submit"
-            variant="contained"
-            color="primary"
-            fullWidth
-          >
-            Submit
-          </Button>
-        </Grid>
-      </Grid>
-    </form>
+        }
+      />
+    </Form>
   );
 };
 
 const UserEditPage: React.FC = () => {
-  const { id } = useParams<Params>();
+  const id = Number(useParams<{ id: string }>().id);
 
   const dispatch = useAppDispatch();
-  const userProfile = useAppSelector(selectUserProfile);
-  const loading = useAppSelector(selectUsersLoading);
+  const user = useAppSelector(selectUserProfile);
   const error = useAppSelector(selectUsersError);
-
-  const isLoaded = userProfile?._id === Number(id);
+  const isLoaded = user?._id === id;
 
   useEffect(() => {
     if (!isLoaded) {
-      dispatch(getUserProfile(Number(id)));
+      dispatch(getUserProfile(id));
     }
   }, [dispatch, isLoaded, id]);
 
   return (
-    <Container sx={{ mt: 2 }} maxWidth={false}>
-      <Link to="/admin/userlist">Go Back</Link>
-      <Container component="main" maxWidth="sm" sx={{ mt: 2 }}>
-        <Typography component="h1" variant="h4" sx={{ mb: 2 }}>
-          Edit User
-        </Typography>
-        {error ? (
-          <Message severity="error">
-            <>{error}</>
-          </Message>
-        ) : !userProfile || !isLoaded ? (
-          <Loader />
-        ) : (
-          <>
-            {loading && <Loader />}
-            <UserEditForm
-              key={userProfile._id}
-              userProfile={userProfile}
-            />
-          </>
-        )}
-      </Container>
-    </Container>
+    <Page
+      title="Edit User"
+      width="sm"
+      action={<Link to="/admin/userlist">Back to users</Link>}
+    >
+      <AsyncContent loading={!isLoaded && !error} error={error}>
+        {user && <UserEditForm key={user._id} user={user} />}
+      </AsyncContent>
+    </Page>
   );
 };
 

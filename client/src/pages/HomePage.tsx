@@ -1,98 +1,123 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Typography } from '@mui/material';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-
 import {
-  selectProducts,
+  selectError,
+  selectLoading,
   selectPage,
   selectPages,
-  selectLoading,
-  selectError,
+  selectProducts,
 } from '../store/products/productsSlice';
-
 import { listProducts } from '../store/products/productActions';
 
-import { Container, Grid, Typography } from '@mui/material';
-
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
+import { findCategory } from '../theme/categories';
+import { CategoryBanner } from '../components/CategoryBanner';
+import { CategoryPanels } from '../components/CategoryPanels';
 import { Paginate } from '../components/Paginate';
-import { Product } from '../components/Products';
-import { ProductCarousel } from '../components/ProductCarousel';
+import {
+  ProductGrid,
+  ProductGridSkeleton,
+} from '../components/ProductGrid';
+import { TopRated } from '../components/TopRated';
+import { Columns, EmptyState, Message, Section } from '../ui';
 
-const HomePage: React.FC = () => {
-  const dispatch = useAppDispatch();
+const Welcome: React.FC = () => (
+  <>
+    <Section compact>
+      <Columns align="end">
+        <Typography component="h1" variant="h1">
+          Skincare and scent for every day
+        </Typography>
+        <Typography variant="lead" color="textSecondary">
+          Eight simple things for your skin and your home. No ten-step
+          routine required.
+        </Typography>
+      </Columns>
+    </Section>
+    <CategoryPanels />
+    <TopRated />
+  </>
+);
+
+const ProductResults: React.FC = () => {
   const products = useAppSelector(selectProducts);
   const loading = useAppSelector(selectLoading);
   const error = useAppSelector(selectError);
   const page = useAppSelector(selectPage);
   const pages = useAppSelector(selectPages);
 
-  const location = useLocation();
+  if (error) {
+    return (
+      <Message severity="error">
+        We couldn’t load the products. Refresh the page to try again.
+      </Message>
+    );
+  }
+  if (products.length) {
+    return (
+      <>
+        <ProductGrid products={products} loading={loading} />
+        <Paginate page={page} pages={pages} />
+      </>
+    );
+  }
+  if (loading) {
+    return <ProductGridSkeleton />;
+  }
+  return (
+    <EmptyState
+      message="No products match. Try a broader word, such as “serum” or “candle”."
+      action={{ label: 'See all products', to: '/' }}
+    />
+  );
+};
 
-  const keyword = location.search;
+const HomePage: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const { search } = useLocation();
+
+  const params = new URLSearchParams(search);
+  const keyword = params.get('keyword');
+  const category = findCategory(params.get('category'));
 
   useEffect(() => {
-    dispatch(listProducts(keyword));
-  }, [dispatch, keyword]);
+    dispatch(listProducts(search));
+  }, [dispatch, search]);
+
+  if (keyword) {
+    return (
+      <main>
+        <Section
+          title={`Results for “${keyword}”`}
+          level="h1"
+          compact
+        >
+          <ProductResults />
+        </Section>
+      </main>
+    );
+  }
+
+  if (category) {
+    return (
+      <main>
+        <CategoryBanner category={category} />
+        <Section compact>
+          <ProductResults />
+        </Section>
+      </main>
+    );
+  }
 
   return (
-    <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
-      {!keyword && <ProductCarousel />}
-      <Typography component="h1" variant="h1" sx={{ mb: 2 }}>
-        Latest Products
-      </Typography>
-      {loading ? (
-        <Loader />
-      ) : (
-        <>
-          {error ? (
-            <Message severity="error">
-              <>{error}</>
-            </Message>
-          ) : (
-            <>
-              {!products.length ? (
-                <Message severity="info">
-                  <>Product not found</>
-                </Message>
-              ) : (
-                <Container>
-                  <Grid
-                    container
-                    spacing={4}
-                    sx={{
-                      justifyContent: 'center',
-                      mt: 4,
-                    }}
-                  >
-                    {products.map((product) => (
-                      <Grid
-                        key={product._id}
-                        size={{
-                          sm: 12,
-                          md: 6,
-                          lg: 4,
-                          xl: 3,
-                        }}
-                      >
-                        <Product product={product} />
-                      </Grid>
-                    ))}
-                  </Grid>
-                  <Paginate
-                    page={page}
-                    pages={pages}
-                    keyword={keyword}
-                  />
-                </Container>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </Container>
+    <main>
+      <Welcome />
+      <Section title="The collection">
+        <ProductResults />
+      </Section>
+    </main>
   );
 };
 

@@ -1,260 +1,149 @@
-import React, {
-  ChangeEvent,
-  FormEvent,
-  useEffect,
-  useState,
-} from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { MenuItem, TextField } from '@mui/material';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-
 import {
-  selectLoading,
-  selectError,
-  selectProduct,
   clearProduct,
   ProductType,
+  selectError,
+  selectLoading,
+  selectProduct,
 } from '../store/products/productsSlice';
-
 import {
   productDetails,
   updateProduct,
   uploadImage,
 } from '../store/products/productActions';
 
-import {
-  Button,
-  Container,
-  Grid,
-  TextField,
-  Typography,
-  Box,
-  Input,
-} from '@mui/material';
+import { useFields } from '../hooks/useFields';
+import { CATEGORIES } from '../theme/categories';
+import { AsyncContent, Form, ImageField, Page } from '../ui';
 
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
-
-type ProductEditFormProps = {
-  product: ProductType;
-};
-
-const ProductEditForm: React.FC<ProductEditFormProps> = ({
+const ProductEditForm: React.FC<{ product: ProductType }> = ({
   product,
 }) => {
-  const [name, setName] = useState(product.name);
-  const [price, setPrice] = useState(product.price);
-  const [brand, setBrand] = useState(product.brand);
-  const [category, setCategory] = useState(product.category);
-  const [countInStock, setCountInStock] = useState(
-    product.countInStock
-  );
-  const [description, setDescription] = useState(product.description);
+  const { values, field } = useFields({
+    name: product.name,
+    price: String(product.price),
+    brand: product.brand,
+    countInStock: String(product.countInStock),
+    category: product.category,
+    description: product.description,
+  });
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [image, setImage] = useState(product.image);
 
   const dispatch = useAppDispatch();
+  const loading = useAppSelector(selectLoading);
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0] || null;
-    if (selectedFile) {
-      setImageFile(selectedFile);
-      const reader = new FileReader();
-      reader.onload = () => {
-        setImage(reader.result as string);
-      };
-      reader.readAsDataURL(selectedFile);
-    }
-  };
+  // Keep a category the shop doesn't list until someone changes it
+  const categories = new Set([
+    ...CATEGORIES.map(({ name }) => name),
+    product.category,
+  ]);
 
-  const submitHandler = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitHandler = () => {
     dispatch(
       updateProduct({
+        ...values,
         _id: product._id,
-        name,
-        price,
-        image,
-        brand,
-        category,
-        countInStock,
-        description,
-        createdAt: '',
+        price: Number(values.price),
+        countInStock: Number(values.countInStock),
+        image: product.image,
+        createdAt: product.createdAt,
       })
     );
-    if (!imageFile) {
-      return;
+    if (imageFile) {
+      const formData = new FormData();
+      formData.append('image', imageFile);
+      formData.append('product_id', String(product._id));
+      dispatch(uploadImage(formData));
     }
-    const formData = new FormData();
-    formData.append('image', imageFile);
-    formData.append('product_id', String(product._id));
-    dispatch(uploadImage(formData));
   };
 
   return (
-    <form onSubmit={submitHandler}>
-      <Grid container spacing={2}>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="name"
-            label="Name"
-            name="name"
-            placeholder="Enter name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </Grid>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="price"
-            label="Price"
-            name="price"
-            type="number"
-            placeholder="Enter price"
-            value={price}
-            onChange={(e) => setPrice(Number(e.target.value))}
-          />
-        </Grid>
-        <Grid size={12}>
-          <Box sx={{ mt: 2, mb: 2 }}>
-            <Typography
-              variant="body1"
-              component="label"
-              htmlFor="formFile"
-            >
-              Upload Image
-            </Typography>
-            <Input
-              id="formFile"
-              type="file"
-              inputProps={{ accept: 'image/*' }}
-              onChange={handleFileChange}
-              fullWidth
-            />
-          </Box>
-          {image && (
-            <Box sx={{ mt: 2, mb: 2 }}>
-              <img
-                src={image}
-                alt="Preview"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-            </Box>
-          )}
-        </Grid>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="brand"
-            label="Brand"
-            name="brand"
-            placeholder="Enter brand"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-          />
-        </Grid>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="countinstock"
-            label="Stock"
-            name="countinstock"
-            type="number"
-            placeholder="Enter stock"
-            value={countInStock}
-            onChange={(e) => setCountInStock(Number(e.target.value))}
-          />
-        </Grid>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="category"
-            label="Category"
-            name="category"
-            placeholder="Enter category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          />
-        </Grid>
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            required
-            id="description"
-            label="Description"
-            name="description"
-            placeholder="Enter description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            multiline
-            rows={4}
-          />
-        </Grid>
-        <Grid size={12}>
-          <Button
-            type="submit"
-            variant="contained"
-            color="primary"
-            fullWidth
-          >
-            Submit
-          </Button>
-        </Grid>
-      </Grid>
-    </form>
+    <Form
+      onSubmit={submitHandler}
+      submitLabel="Submit"
+      disabled={loading}
+    >
+      <ImageField
+        label="Change image"
+        src={product.image}
+        onSelect={setImageFile}
+      />
+      <TextField {...field('name')} required label="Name" />
+      <TextField
+        {...field('price')}
+        required
+        label="Price"
+        type="number"
+        slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
+      />
+      <TextField {...field('brand')} required label="Brand" />
+      <TextField
+        {...field('countInStock')}
+        required
+        label="Stock"
+        type="number"
+        slotProps={{ htmlInput: { min: 0 } }}
+      />
+      <TextField
+        {...field('category')}
+        required
+        select
+        label="Category"
+      >
+        {[...categories].map((name) => (
+          <MenuItem key={name} value={name}>
+            {name}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        {...field('description')}
+        required
+        multiline
+        rows={4}
+        label="Description"
+      />
+    </Form>
   );
 };
 
 const ProductEditPage: React.FC = () => {
-  const { id } = useParams<string>();
+  const id = Number(useParams<{ id: string }>().id);
 
   const dispatch = useAppDispatch();
   const product = useAppSelector(selectProduct);
-  const loading = useAppSelector(selectLoading);
   const error = useAppSelector(selectError);
-
-  const isLoaded = product?._id === Number(id);
+  const isLoaded = product?._id === id;
 
   useEffect(() => {
     if (!isLoaded) {
-      dispatch(productDetails(Number(id)));
+      dispatch(productDetails(id));
     }
   }, [dispatch, isLoaded, id]);
 
-  const handleBackClick = () => {
-    dispatch(clearProduct());
-  };
-
   return (
-    <Container sx={{ mt: 2 }} maxWidth={false}>
-      <Link to="/admin/productlist" onClick={handleBackClick}>
-        Go Back
-      </Link>
-      <Container component="main" maxWidth="sm" sx={{ mt: 2 }}>
-        <Typography component="h1" variant="h4" sx={{ mb: 2 }}>
-          Edit Product
-        </Typography>
-        {error ? (
-          <Message severity="error">
-            <>{error}</>
-          </Message>
-        ) : !product || !isLoaded ? (
-          <Loader />
-        ) : (
-          <>
-            {loading && <Loader />}
-            <ProductEditForm key={product._id} product={product} />
-          </>
+    <Page
+      title="Edit Product"
+      width="sm"
+      action={
+        <Link
+          to="/admin/productlist"
+          onClick={() => dispatch(clearProduct())}
+        >
+          Back to products
+        </Link>
+      }
+    >
+      <AsyncContent loading={!isLoaded && !error} error={error}>
+        {product && (
+          <ProductEditForm key={product._id} product={product} />
         )}
-      </Container>
-    </Container>
+      </AsyncContent>
+    </Page>
   );
 };
 

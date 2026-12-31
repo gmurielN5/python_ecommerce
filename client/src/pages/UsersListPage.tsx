@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 
 import {
@@ -10,29 +9,17 @@ import {
   selectUsersList,
   selectUsersLoading,
   selectUsersError,
+  UserProfileType,
 } from '../store/users/usersSlice';
 
+import { RowActions } from '../components/RowActions';
 import {
-  Container,
-  Typography,
-  TableContainer,
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
-  Paper,
-  IconButton,
-} from '@mui/material';
-
-import {
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-  Check as CheckIcon,
-} from '@mui/icons-material';
-
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
+  AsyncContent,
+  Column,
+  DataTable,
+  Page,
+  StatusChip,
+} from '../ui';
 
 const UsersListPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -44,69 +31,38 @@ const UsersListPage: React.FC = () => {
     dispatch(getUsersList());
   }, [dispatch]);
 
-  const deleteHandler = (id: number): void => {
-    dispatch(deleteUser(id));
-  };
+  const columns: Column<UserProfileType>[] = [
+    { header: 'ID', cell: (user) => user._id },
+    { header: 'Name', cell: (user) => user.name },
+    { header: 'Email', cell: (user) => user.email },
+    {
+      header: 'Role',
+      cell: ({ isAdmin }) => (
+        <StatusChip
+          active={isAdmin}
+          label={isAdmin ? 'Admin' : 'Customer'}
+        />
+      ),
+    },
+    {
+      header: '',
+      align: 'right',
+      cell: ({ _id, name }) => (
+        <RowActions
+          name={name}
+          editPath={`/admin/user/${_id}/edit`}
+          onDelete={() => dispatch(deleteUser(_id))}
+        />
+      ),
+    },
+  ];
 
   return (
-    <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
-      <Typography component="h1" variant="h5" sx={{ mb: 2 }}>
-        Users
-      </Typography>
-      {loading ? (
-        <Loader />
-      ) : error ? (
-        <Message severity="error">
-          <>{error}</>
-        </Message>
-      ) : (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>ID</TableCell>
-                <TableCell>NAME</TableCell>
-                <TableCell>EMAIL</TableCell>
-                <TableCell>ADMIN</TableCell>
-                <TableCell></TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {usersList.map((user) => (
-                <TableRow key={user._id}>
-                  <TableCell>{user._id}</TableCell>
-                  <TableCell>{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>
-                    {user.isAdmin ? (
-                      <CheckIcon style={{ color: 'green' }} />
-                    ) : (
-                      <CheckIcon style={{ color: 'red' }} />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Link to={`/admin/user/${user._id}/edit`}>
-                      <IconButton color="primary" size="small">
-                        <EditIcon />
-                      </IconButton>
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <IconButton
-                      color="primary"
-                      size="small"
-                      onClick={() => deleteHandler(user._id)}
-                    >
-                      <DeleteIcon />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </Container>
+    <Page title="Users">
+      <AsyncContent loading={loading} error={error}>
+        <DataTable columns={columns} rows={usersList} />
+      </AsyncContent>
+    </Page>
   );
 };
 
