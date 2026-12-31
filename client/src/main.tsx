@@ -6,6 +6,9 @@ import { store } from './store/store.ts';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/instrument-sans';
+
 import theme from './theme/theme.ts';
 
 import App from './App.tsx';

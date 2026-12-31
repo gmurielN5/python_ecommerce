@@ -19,7 +19,11 @@ def getProducts(request):
         query = ''
 
     products = Product.objects.filter(
-        name__icontains=query).order_by('-createdAt')
+        name__icontains=query).order_by('-createdAt', '-_id')
+
+    category = request.query_params.get('category')
+    if category:
+        products = products.filter(category__iexact=category)
 
     page = request.query_params.get('page')
     paginator = Paginator(products, 8)
@@ -42,7 +46,7 @@ def getProducts(request):
 
 @api_view(['GET'])
 def getTopProducts(request):
-    products = Product.objects.filter(rating__gte=3).order_by('-rating')[0:4]
+    products = Product.objects.filter(rating__gte=3).order_by('-rating', '-_id')[0:4]
     serializer = ProductSerializer(products, many=True)
     return Response(serializer.data)
 
@@ -121,18 +125,15 @@ def createProductReview(request, pk):
     product = Product.objects.get(_id=pk)
     data = request.data
 
-    # 1 - Review already exists
     alreadyExists = product.review_set.filter(user=user).exists()
     if alreadyExists:
         content = {'detail': 'Product already reviewed'}
         return Response(content, status=status.HTTP_400_BAD_REQUEST)
 
-    # 2 - No Rating or 0
     elif data['rating'] == 0:
         content = {'detail': 'Please select a rating'}
         return Response(content, status=status.HTTP_400_BAD_REQUEST)
 
-    # 3 - Create review
     else:
         review = Review.objects.create(
             user=user,
@@ -152,4 +153,4 @@ def createProductReview(request, pk):
         product.rating = total / len(reviews)
         product.save()
 
-        return Response('Review Added')
+        return Response(ProductSerializer(product, many=False).data)

@@ -11,7 +11,7 @@ import {
   REGISTER,
   REHYDRATE,
 } from 'redux-persist';
-import storage from 'redux-persist/lib/storage';
+import storage from 'redux-persist/es/storage';
 
 import { productsSlice } from './products/productsSlice';
 import { userSlice } from './user/userSlice';
@@ -41,8 +41,6 @@ const persistConfig: ExtendedPersistConfig = {
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
-// The store setup is wrapped in `makeStore` to allow reuse
-// when setting up tests that need the same store config
 export const makeStore = () => {
   const store = configureStore({
     reducer: persistedReducer,
@@ -67,9 +65,7 @@ export const store = makeStore();
 
 export const persistor = persistStore(store);
 
-// Infer the type of `store`
 export type AppStore = typeof store;
-// Infer the `AppDispatch` type from the store itself
 export type AppDispatch = AppStore['dispatch'];
 export type AppThunk<ThunkReturnType = void> = ThunkAction<
   ThunkReturnType,

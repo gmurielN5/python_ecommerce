@@ -200,7 +200,7 @@ export const createProductReview = createAsyncThunk<
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
         return rejectWithValue(
-          error.response.data || 'Unknown error occurred'
+          error.response.data?.detail || 'Unknown error occurred'
         );
       }
     }

@@ -1,43 +1,30 @@
-import { useMemo, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-
 import {
+  clearCart,
   selectCart,
-  selectShippingAddress,
   selectPaymentMethod,
+  selectShippingAddress,
 } from '../store/cart/cartSlice';
 import {
+  clearOrderItem,
   selectOrder,
+  selectOrderError,
   selectOrderLoading,
   selectOrderSuccess,
-  selectOrderError,
-  clearOrderItem,
 } from '../store/order/orderSlice';
-
 import { createOrder } from '../store/order/orderActions';
-import { clearCart } from '../store/cart/cartSlice';
 
-import {
-  Container,
-  Grid,
-  Typography,
-  Card,
-  CardContent,
-  CardActions,
-  Button,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemAvatar,
-  Avatar,
-  Divider,
-} from '@mui/material';
+import { Button, Stack, Typography } from '@mui/material';
 
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
+import { formatAddress } from '../lib/address';
+import { calculateTotals } from '../lib/checkout';
 import { CheckoutSteps } from '../components/CheckoutSteps';
+import { LineItem } from '../components/LineItem';
+import { OrderSummary } from '../components/OrderSummary';
+import { Columns, DividedList, Message, Page, Panel } from '../ui';
 
 const PlaceOrderPage: React.FC = () => {
   const cartItems = useAppSelector(selectCart);
@@ -51,31 +38,7 @@ const PlaceOrderPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const itemsPrice: number = useMemo(
-    (): number =>
-      Number(
-        cartItems
-          .reduce((acc, item) => acc + item.price * item.quantity, 0)
-          .toFixed(2)
-      ),
-    [cartItems]
-  );
-
-  const shippingPrice = useMemo(
-    (): number => Number((itemsPrice > 100 ? 0 : 10).toFixed(2)),
-    [itemsPrice]
-  );
-
-  const taxPrice = useMemo(
-    (): number => Number((0.082 * itemsPrice).toFixed(2)),
-    [itemsPrice]
-  );
-
-  const totalPrice = useMemo(
-    (): number =>
-      Number((itemsPrice + shippingPrice + taxPrice).toFixed(2)),
-    [itemsPrice, shippingPrice, taxPrice]
-  );
+  const totals = calculateTotals(cartItems);
 
   useEffect(() => {
     if (orderSuccess && orderDetail) {
@@ -85,169 +48,75 @@ const PlaceOrderPage: React.FC = () => {
     }
   }, [orderSuccess, orderDetail, navigate, dispatch]);
 
+  // Placing the order clears the cart, so only redirect before that
+  if (!orderSuccess && cartItems.length > 0) {
+    if (!shippingAddress) return <Navigate to="/shipping" replace />;
+    if (!paymentMethod) return <Navigate to="/payment" replace />;
+  }
+
   const handleOrder = () => {
     if (shippingAddress && paymentMethod) {
       dispatch(
         createOrder({
           orderItems: cartItems,
-          shippingAddress: shippingAddress,
-          paymentMethod: paymentMethod,
-          itemsPrice: itemsPrice,
-          shippingPrice: shippingPrice,
-          taxPrice: taxPrice,
-          totalPrice: totalPrice,
+          shippingAddress,
+          paymentMethod,
+          ...totals,
         })
       );
     }
   };
 
   return (
-    <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
-      {orderLoading ? (
-        <Loader />
-      ) : (
-        <>
-          <CheckoutSteps step1 step2 step3 step4 />
-          <Container component="main" maxWidth="lg" sx={{ mt: 4 }}>
-            <Grid container spacing={2}>
-              <Grid item md={8}>
-                <Card>
-                  <CardContent>
-                    <Typography variant="h5" sx={{ mb: 2 }}>
-                      Shipping
-                    </Typography>
-                    {!shippingAddress ? null : (
-                      <>
-                        <Typography>
-                          <strong>Address: </strong>
-                          {shippingAddress.address}
-                        </Typography>
-                        <Typography>
-                          <strong>City: </strong>
-                          {shippingAddress.city}
-                        </Typography>
-                        <Typography>
-                          <strong>Postal Code: </strong>
-                          {shippingAddress.postalCode}
-                        </Typography>
-                        <Typography>
-                          <strong>Country: </strong>
-                          {shippingAddress.country}
-                        </Typography>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-                <Card sx={{ mt: 2 }}>
-                  <CardContent>
-                    <Typography variant="h5" sx={{ mb: 2 }}>
-                      Payment Method
-                    </Typography>
-                    <Typography>
-                      <strong>Method: </strong>
-                      {paymentMethod}
-                    </Typography>
-                  </CardContent>
-                </Card>
-                <Card sx={{ mt: 2 }}>
-                  <CardContent>
-                    <Typography variant="h5" sx={{ mb: 2 }}>
-                      Order Items
-                    </Typography>
-                    {cartItems.length === 0 ? (
-                      <Message severity="info">
-                        <>Your cart is empty</>
-                      </Message>
-                    ) : (
-                      <List sx={{ p: 0 }}>
-                        {cartItems.map((item, index) => (
-                          <>
-                            <ListItem key={index} sx={{ px: 0 }}>
-                              <ListItemAvatar>
-                                <Avatar
-                                  variant="rounded"
-                                  src={item.image}
-                                  alt={item.name}
-                                  sx={{
-                                    width: 56,
-                                    height: 56,
-                                    mr: 2,
-                                  }}
-                                />
-                              </ListItemAvatar>
-                              <ListItemText
-                                primary={
-                                  <Link to={`/product/${item._id}`}>
-                                    {item.name}
-                                  </Link>
-                                }
-                                secondary={`${item.quantity} X $${
-                                  item.price
-                                } = $${(
-                                  item.quantity * item.price
-                                ).toFixed(2)}`}
-                              />
-                            </ListItem>
-                            {index < cartItems.length - 1 && (
-                              <Divider />
-                            )}
-                          </>
-                        ))}
-                      </List>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-              <Grid item md={4}>
-                <Card>
-                  <CardContent>
-                    <Typography variant="h5" sx={{ mb: 2 }}>
-                      Order Summary
-                    </Typography>
-                    <List>
-                      <ListItem>
-                        <ListItemText primary="Items" />
-                        <Typography>${itemsPrice}</Typography>
-                      </ListItem>
-                      <ListItem>
-                        <ListItemText primary="Shipping" />
-                        <Typography>${shippingPrice}</Typography>
-                      </ListItem>
-                      <ListItem>
-                        <ListItemText primary="Tax" />
-                        <Typography>${taxPrice}</Typography>
-                      </ListItem>
-                      <ListItem>
-                        <ListItemText primary="Total" />
-                        <Typography>${totalPrice}</Typography>
-                      </ListItem>
-                      {orderError && (
-                        <ListItem>
-                          <Message severity="error">
-                            <>{orderError}</>
-                          </Message>
-                        </ListItem>
-                      )}
-                    </List>
-                  </CardContent>
-                  <CardActions>
-                    <Button
-                      variant="contained"
-                      color="primary"
-                      disabled={cartItems.length === 0}
-                      onClick={handleOrder}
-                      fullWidth
-                    >
-                      Place Order
-                    </Button>
-                  </CardActions>
-                </Card>
-              </Grid>
-            </Grid>
-          </Container>
-        </>
-      )}
-    </Container>
+    <Page title="Review your order">
+      <CheckoutSteps current={2} />
+      <Columns>
+        <Stack spacing={3}>
+          <Panel title="Items">
+            {cartItems.length === 0 && (
+              <Typography>
+                Your cart is empty.{' '}
+                <Link to="/">Browse the collection</Link>
+              </Typography>
+            )}
+            <DividedList>
+              {cartItems.map((item) => (
+                <LineItem
+                  key={item._id}
+                  item={item}
+                  productId={item._id}
+                />
+              ))}
+            </DividedList>
+          </Panel>
+          <Panel title="Shipping">
+            {shippingAddress && (
+              <Typography>
+                {formatAddress(shippingAddress)}
+              </Typography>
+            )}
+            <Link to="/shipping">Change address</Link>
+          </Panel>
+          <Panel title="Payment">
+            <Typography>{paymentMethod}</Typography>
+          </Panel>
+        </Stack>
+        <OrderSummary {...totals}>
+          {orderError && (
+            <Message severity="error">{orderError}</Message>
+          )}
+          <Button
+            variant="contained"
+            size="large"
+            disabled={cartItems.length === 0 || orderLoading}
+            onClick={handleOrder}
+          >
+            Place order
+          </Button>
+        </OrderSummary>
+      </Columns>
+    </Page>
   );
 };
+
 export default PlaceOrderPage;

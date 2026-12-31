@@ -21,6 +21,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    // Product images are served by the Django API
+    proxy: {
+      '/images': 'http://localhost:8000',
+    },
     hmr: {
       host: 'localhost',
       port: 5173,

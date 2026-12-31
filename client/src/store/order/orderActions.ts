@@ -93,7 +93,7 @@ export const getOrderDetails = createAsyncThunk<
 export const payOrder = createAsyncThunk(
   'order/payOrder',
   async (
-    credentials: { id: number; details: any; data: any },
+    credentials: { id: number; details: unknown; data: unknown },
     { getState }
   ) => {
     const state = getState() as RootState;

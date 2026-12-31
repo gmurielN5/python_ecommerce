@@ -1,4 +1,7 @@
-from django.shortcuts import render
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.db import transaction
+from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 
@@ -8,57 +11,102 @@ from base.models import Product, Order, OrderItem, ShippingAddress
 from base.serializers import OrderSerializer
 
 from rest_framework import status
-from datetime import datetime
+
+# Keep in sync with the estimate shown in client/src/lib/checkout.ts
+TAX_RATE = Decimal('0.082')
+SHIPPING_PRICE = Decimal('10.00')
+FREE_SHIPPING_ABOVE = Decimal('100')
+
+
+class InvalidOrder(Exception):
+    """The order can't be accepted; the message is shown to the customer."""
+
+
+def parseQuantities(orderItems):
+    """Return {product id: quantity}, combining repeated products."""
+    if not isinstance(orderItems, list) or not orderItems:
+        raise InvalidOrder('No Order Items')
+
+    quantities = {}
+    for item in orderItems:
+        if not isinstance(item, dict):
+            raise InvalidOrder('Invalid order item')
+        product_id, quantity = item.get('_id'), item.get('quantity')
+        # type() rather than isinstance(), because True is also an int
+        if type(product_id) is not int or type(quantity) is not int or quantity < 1:
+            raise InvalidOrder('Invalid order item')
+        quantities[product_id] = quantities.get(product_id, 0) + quantity
+    return quantities
+
+
+def createOrder(user, data):
+    """Create an order using the prices and stock in the database."""
+    quantities = parseQuantities(data.get('orderItems'))
+
+    address = data.get('shippingAddress')
+    if not isinstance(address, dict):
+        raise InvalidOrder('Shipping address is required')
+    if not data.get('paymentMethod'):
+        raise InvalidOrder('Payment method is required')
+
+    with transaction.atomic():
+        # Lock the products so simultaneous orders can't oversell them
+        products = list(Product.objects.select_for_update().filter(
+            _id__in=quantities).order_by('_id'))
+        if len(products) != len(quantities):
+            raise InvalidOrder('A product in your cart no longer exists')
+
+        for product in products:
+            if product.price is None:
+                raise InvalidOrder(f'{product.name} is not available')
+            if (product.countInStock or 0) < quantities[product._id]:
+                raise InvalidOrder(f'Not enough stock for {product.name}')
+
+        itemsPrice = sum(p.price * quantities[p._id] for p in products)
+        shippingPrice = (Decimal('0.00') if itemsPrice > FREE_SHIPPING_ABOVE
+                         else SHIPPING_PRICE)
+        taxPrice = (itemsPrice * TAX_RATE).quantize(
+            Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+        order = Order.objects.create(
+            user=user,
+            paymentMethod=data['paymentMethod'],
+            taxPrice=taxPrice,
+            shippingPrice=shippingPrice,
+            totalPrice=itemsPrice + shippingPrice + taxPrice,
+        )
+
+        ShippingAddress.objects.create(
+            order=order,
+            address=address.get('address'),
+            city=address.get('city'),
+            postalCode=address.get('postalCode'),
+            country=address.get('country'),
+        )
+
+        for product in products:
+            quantity = quantities[product._id]
+            OrderItem.objects.create(
+                product=product,
+                order=order,
+                name=product.name,
+                quantity=quantity,
+                price=product.price,
+                image=product.image.url if product.image else '',
+            )
+            product.countInStock -= quantity
+            product.save(update_fields=['countInStock'])
+
+    return order
 
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def addOrderItems(request):
-    user = request.user
-    data = request.data
-
-    orderItems = data['orderItems']
-
-    if orderItems and len(orderItems) == 0:
-        return Response('No Order Items', status=status.HTTP_400_BAD_REQUEST)
-
-    # (1) Create order
-
-    order = Order.objects.create(
-        user=user,
-        paymentMethod=data['paymentMethod'],
-        taxPrice=data['taxPrice'],
-        shippingPrice=data['shippingPrice'],
-        totalPrice=data['totalPrice']
-    )
-
-    # (2) Create shipping address
-
-    shipping = ShippingAddress.objects.create(
-        order=order,
-        address=data['shippingAddress']['address'],
-        city=data['shippingAddress']['city'],
-        postalCode=data['shippingAddress']['postalCode'],
-        country=data['shippingAddress']['country'],
-    )
-
-    # (3) Create order items adn set order to orderItem relationship
-    for i in orderItems:
-        product = Product.objects.get(_id=i['_id'])
-
-        item = OrderItem.objects.create(
-            product=product,
-            order=order,
-            name=product.name,
-            quantity=i['quantity'],
-            price=i['price'],
-            image=product.image.url,
-        )
-
-        # (4) Update stock
-
-        product.countInStock -= item.quantity
-        product.save()
+    try:
+        order = createOrder(request.user, request.data)
+    except InvalidOrder as error:
+        return Response(str(error), status=status.HTTP_400_BAD_REQUEST)
 
     serializer = OrderSerializer(order, many=False)
     return Response(serializer.data)
@@ -99,14 +147,16 @@ def getOrderById(request, pk):
 
 
 @api_view(['PUT'])
-@permission_classes([IsAuthenticated])
+# Admin only: customers' orders must be marked paid by a verified payment
+# webhook once a payment provider is connected, never by the browser.
+@permission_classes([IsAdminUser])
 def updateOrderToPaid(request, pk):
     order = Order.objects.get(_id=pk)
 
     order.isPaid = True
-    order.paidAt = datetime.now()
+    order.paidAt = timezone.now()
     order.save()
-    return Response('Order was paid')
+    return Response(OrderSerializer(order, many=False).data)
 
 
 @api_view(['PUT'])
@@ -115,7 +165,7 @@ def updateOrderToDelivered(request, pk):
     order = Order.objects.get(_id=pk)
 
     order.isDelivered = True
-    order.deliveredAt = datetime.now()
+    order.deliveredAt = timezone.now()
     order.save()
 
-    return Response('Order was delivered')
+    return Response(OrderSerializer(order, many=False).data)

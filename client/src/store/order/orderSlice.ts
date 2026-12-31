@@ -16,13 +16,18 @@ import {
   ShippingAddressType,
 } from '../cart/cartSlice';
 
+// An order line has its own id, and points to the product
+type OrderItemType = Omit<CartItemsType, 'countInStock'> & {
+  product: number | null;
+};
+
 export type OrderType = {
   _id: number;
   createdAt: string;
   deliveredAt: string;
   isDelivered: boolean;
   isPaid: boolean;
-  orderItems: CartItemsType[];
+  orderItems: OrderItemType[];
   paidAt: string;
   paymentMethod: string;
   shippingAddress: ShippingAddressType;
@@ -61,6 +66,7 @@ export const orderSlice = createAppSlice({
   extraReducers: (builder) => {
     builder
       .addCase(createOrder.pending, (state) => {
+        state.error = null;
         state.loading = true;
       })
       .addCase(
@@ -76,6 +82,7 @@ export const orderSlice = createAppSlice({
         state.error = action.payload as string;
       })
       .addCase(getOrderDetails.pending, (state) => {
+        state.error = null;
         state.loading = true;
       })
       .addCase(
@@ -114,9 +121,9 @@ export const orderSlice = createAppSlice({
       .addCase(payOrder.pending, (state) => {
         state.loading = true;
       })
-      .addCase(payOrder.fulfilled, (state) => {
+      .addCase(payOrder.fulfilled, (state, action) => {
         state.loading = false;
-        state.order?.isPaid ? true : false;
+        state.order = action.payload;
       })
       .addCase(payOrder.rejected, (state, action) => {
         state.loading = false;
@@ -125,9 +132,9 @@ export const orderSlice = createAppSlice({
       .addCase(deliverOrder.pending, (state) => {
         state.loading = true;
       })
-      .addCase(deliverOrder.fulfilled, (state) => {
+      .addCase(deliverOrder.fulfilled, (state, action) => {
         state.loading = false;
-        state.order?.isDelivered ? true : false;
+        state.order = action.payload;
       })
       .addCase(deliverOrder.rejected, (state, action) => {
         state.loading = false;

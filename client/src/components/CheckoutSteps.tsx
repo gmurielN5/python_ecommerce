@@ -1,45 +1,26 @@
 import { Link } from 'react-router-dom';
 import { Stepper, Step, StepButton } from '@mui/material';
 
-type StepsProps = {
-  step1?: boolean;
-  step2?: boolean;
-  step3?: boolean;
-  step4?: boolean;
-};
+const STEPS = [
+  { label: 'Shipping', to: '/shipping' },
+  { label: 'Payment', to: '/payment' },
+  { label: 'Review', to: '/placeorder' },
+];
 
-export const CheckoutSteps: React.FC<StepsProps> = ({
-  step1,
-  step2,
-  step3,
-  step4,
-}) => {
-  return (
-    <Stepper alternativeLabel>
-      <Step active={!!step1}>
-        <StepButton component={Link} to="/login" disabled={!step1}>
-          Login
-        </StepButton>
-      </Step>
-      <Step active={!!step2}>
-        <StepButton component={Link} to="/shipping" disabled={!step2}>
-          Shipping
-        </StepButton>
-      </Step>
-      <Step active={!!step3}>
-        <StepButton component={Link} to="/payment" disabled={!step3}>
-          Payment
-        </StepButton>
-      </Step>
-      <Step active={!!step4}>
+export const CheckoutSteps: React.FC<{ current: number }> = ({
+  current,
+}) => (
+  <Stepper activeStep={current} alternativeLabel sx={{ mb: 5 }}>
+    {STEPS.map(({ label, to }, index) => (
+      <Step key={to}>
         <StepButton
           component={Link}
-          to="/placeorder"
-          disabled={!step4}
+          to={to}
+          disabled={index > current}
         >
-          Place Order
+          {label}
         </StepButton>
       </Step>
-    </Stepper>
-  );
-};
+    ))}
+  </Stepper>
+);

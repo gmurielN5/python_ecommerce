@@ -1,139 +1,87 @@
-import { useEffect, useState, SyntheticEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { Checkbox, FormControlLabel, TextField } from '@mui/material';
 
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   getUserProfile,
   updateUserProfile,
 } from '../store/users/usersActions';
 import {
   selectUserProfile,
-  selectUsersLoading,
   selectUsersError,
+  selectUsersLoading,
+  UserProfileType,
 } from '../store/users/usersSlice';
 
-import {
-  Button,
-  Container,
-  Grid,
-  TextField,
-  Typography,
-  FormControl,
-  FormControlLabel,
-  Checkbox,
-} from '@mui/material';
+import { useFields } from '../hooks/useFields';
+import { AsyncContent, Form, Page } from '../ui';
 
-import { Loader } from '../components/Loader';
-import { Message } from '../components/Message';
+const UserEditForm: React.FC<{ user: UserProfileType }> = ({
+  user,
+}) => {
+  const { values, field } = useFields({
+    name: user.name,
+    username: user.username,
+  });
+  const [isAdmin, setIsAdmin] = useState(user.isAdmin);
 
-type Params = {
-  id: string;
+  const dispatch = useAppDispatch();
+  const loading = useAppSelector(selectUsersLoading);
+
+  return (
+    <Form
+      onSubmit={() =>
+        dispatch(
+          updateUserProfile({ _id: user._id, ...values, isAdmin })
+        )
+      }
+      submitLabel="Submit"
+      disabled={loading}
+    >
+      <TextField {...field('name')} required label="Name" />
+      <TextField
+        {...field('username')}
+        required
+        label="Email Address"
+      />
+      <FormControlLabel
+        label="Is Admin"
+        control={
+          <Checkbox
+            checked={isAdmin}
+            onChange={(e) => setIsAdmin(e.target.checked)}
+          />
+        }
+      />
+    </Form>
+  );
 };
 
 const UserEditPage: React.FC = () => {
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  const { id } = useParams<Params>();
+  const id = Number(useParams<{ id: string }>().id);
 
   const dispatch = useAppDispatch();
-  const userProfile = useAppSelector(selectUserProfile);
-  const loading = useAppSelector(selectUsersLoading);
+  const user = useAppSelector(selectUserProfile);
   const error = useAppSelector(selectUsersError);
+  const isLoaded = user?._id === id;
 
   useEffect(() => {
-    if (!userProfile || userProfile._id !== Number(id)) {
-      dispatch(getUserProfile(Number(id)));
-    } else {
-      setName(userProfile.name);
-      setUsername(userProfile.username);
-      setIsAdmin(userProfile.isAdmin);
+    if (!isLoaded) {
+      dispatch(getUserProfile(id));
     }
-  }, [dispatch, userProfile, id]);
-
-  const submitHandler = (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    dispatch(
-      updateUserProfile({
-        _id: Number(userProfile?._id),
-        name,
-        username,
-        isAdmin,
-      })
-    );
-  };
+  }, [dispatch, isLoaded, id]);
 
   return (
-    <Container sx={{ mt: 2 }} maxWidth={false}>
-      <Link to="/admin/userlist">Go Back</Link>
-      <Container component="main" maxWidth="sm" sx={{ mt: 2 }}>
-        <Typography component="h1" variant="h4" sx={{ mb: 2 }}>
-          Edit User
-        </Typography>
-        {loading ? (
-          <Loader />
-        ) : error ? (
-          <Message severity="error">
-            <>{error}</>
-          </Message>
-        ) : (
-          <form onSubmit={submitHandler}>
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="name"
-                  label="Name"
-                  name="name"
-                  placeholder="Enter name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  required
-                  id="username"
-                  label="Email Address"
-                  name="username"
-                  placeholder="Enter Email"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12} container justifyContent="flex-end">
-                <FormControl component="fieldset">
-                  <FormControlLabel
-                    sx={{ mr: 0 }}
-                    control={
-                      <Checkbox
-                        checked={isAdmin}
-                        onChange={(e) => setIsAdmin(e.target.checked)}
-                        color="primary"
-                      />
-                    }
-                    label="Is Admin"
-                  />
-                </FormControl>
-              </Grid>
-              <Grid item xs={12}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                >
-                  Submit
-                </Button>
-              </Grid>
-            </Grid>
-          </form>
-        )}
-      </Container>
-    </Container>
+    <Page
+      title="Edit User"
+      width="sm"
+      action={<Link to="/admin/userlist">Back to users</Link>}
+    >
+      <AsyncContent loading={!isLoaded && !error} error={error}>
+        {user && <UserEditForm key={user._id} user={user} />}
+      </AsyncContent>
+    </Page>
   );
 };
 
