@@ -9,3 +9,5 @@ server/staticfiles
 # Real passwords and keys
 .env
 .env.*
+
+__pycache__/
