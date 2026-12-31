@@ -4,16 +4,21 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from io import StringIO
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.files.storage import default_storage
+from django.core.management import call_command
 from django.db import connection
 from django.test import (
-    SimpleTestCase, TransactionTestCase, skipUnlessDBFeature)
+    SimpleTestCase, TransactionTestCase, override_settings,
+    skipUnlessDBFeature)
 from rest_framework.test import APITestCase
 
-from base.models import Order, Product
+from base.models import Order, Product, Review
 from base.views.order_views import InvalidOrder, createOrder
 
 
@@ -51,6 +56,95 @@ class UserPermissionTests(APITestCase):
         self.assertEqual(self.update(self.user, True).status_code, 200)
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_staff)
+
+
+class ProductListTests(APITestCase):
+    def setUp(self):
+        Product.objects.create(name='Hydrating serum', category='Hydrate')
+        Product.objects.create(name='Cleanser', category='Hydrate')
+        Product.objects.create(name='Night serum', category='Body')
+
+    def names(self, **params):
+        response = self.client.get('/api/products/', params)
+        return sorted(item['name'] for item in response.data['products'])
+
+    def test_all_products_without_filters(self):
+        self.assertEqual(len(self.names()), 3)
+
+    def test_filter_by_category_ignores_case(self):
+        self.assertEqual(
+            self.names(category='hydrate'), ['Cleanser', 'Hydrating serum'])
+
+    def test_category_and_keyword_combine(self):
+        self.assertEqual(
+            self.names(category='Hydrate', keyword='serum'),
+            ['Hydrating serum'])
+
+    def test_unknown_category_is_empty(self):
+        self.assertEqual(self.names(category='Metal'), [])
+
+
+class ReviewTests(APITestCase):
+    def setUp(self):
+        self.product = Product.objects.create(name='Serum')
+        self.client.force_authenticate(make_user('user@example.com'))
+        self.url = f'/api/products/{self.product._id}/reviews/'
+
+    def test_review_returns_the_updated_product(self):
+        response = self.client.post(
+            self.url, {'rating': 4, 'comment': 'Good'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['_id'], self.product._id)
+        self.assertEqual(response.data['numReviews'], 1)
+        self.assertEqual(response.data['reviews'][0]['comment'], 'Good')
+
+    def test_second_review_is_rejected(self):
+        review = {'rating': 4, 'comment': 'Good'}
+        self.client.post(self.url, review, format='json')
+        response = self.client.post(self.url, review, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Review.objects.count(), 1)
+
+
+class SeedDemoTests(APITestCase):
+    def setUp(self):
+        media = TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings_override = override_settings(MEDIA_ROOT=media.name)
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+    def seed(self, **options):
+        call_command('seed_demo', stdout=StringIO(), **options)
+
+    def test_running_twice_changes_nothing(self):
+        self.seed()
+        products = list(Product.objects.order_by('_id').values(
+            '_id', 'name', 'rating', 'numReviews'))
+        self.assertEqual(len(products), 8)
+        self.seed()
+        self.assertEqual(products, list(
+            Product.objects.order_by('_id').values(
+                '_id', 'name', 'rating', 'numReviews')))
+        for product in Product.objects.all():
+            self.assertTrue(default_storage.exists(product.image.name))
+
+    def test_customer_reviews_are_kept(self):
+        self.seed()
+        product = Product.objects.first()
+        before = product.numReviews
+        Review.objects.create(
+            product=product, user=make_user('user@example.com'), rating=1)
+        self.seed()
+        product.refresh_from_db()
+        self.assertEqual(product.numReviews, before + 1)
+
+    def test_other_products_only_go_with_replace(self):
+        Product.objects.create(name='Old product')
+        self.seed()
+        self.assertEqual(Product.objects.count(), 9)
+        self.seed(replace=True)
+        self.assertEqual(Product.objects.count(), 8)
 
 
 class PayOrderTests(APITestCase):

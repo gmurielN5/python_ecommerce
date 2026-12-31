@@ -11,7 +11,6 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from django.contrib.auth.hashers import make_password
 from rest_framework import status
-# Create your views here.
 
 
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):

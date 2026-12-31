@@ -12,7 +12,7 @@ from base.serializers import OrderSerializer
 
 from rest_framework import status
 
-# Keep in sync with the estimate shown in client/src/pages/PlaceOrderPage.tsx
+# Keep in sync with the estimate shown in client/src/lib/checkout.ts
 TAX_RATE = Decimal('0.082')
 SHIPPING_PRICE = Decimal('10.00')
 FREE_SHIPPING_ABOVE = Decimal('100')

@@ -1,2 +1,5 @@
 .DS_Store
 *.sqlite3
+
+# Images loaded by seed_demo or uploaded in the admin pages
+server/static/images/*
