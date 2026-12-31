@@ -3,3 +3,9 @@
 
 # Images loaded by seed_demo or uploaded in the admin pages
 server/static/images/*
+
+server/staticfiles
+
+# Real passwords and keys
+.env
+.env.*

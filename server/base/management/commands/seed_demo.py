@@ -88,16 +88,23 @@ PRODUCTS = [
 
 
 class Command(BaseCommand):
-    help = ('Load the fictional demo catalogue. Safe to run again: it resets the '
+    help = ('Load the demo catalogue. Safe to run again: it resets the '
             'demo products and leaves everything else alone.')
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--replace', action='store_true',
             help='also delete every product that is not part of the demo')
+        parser.add_argument(
+            '--if-empty', action='store_true',
+            help='do nothing when the shop already has products')
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if options['if_empty'] and Product.objects.exists():
+            self.stdout.write('The shop already has products')
+            return
+
         if options['replace']:
             others = Product.objects.exclude(
                 name__in=[item['name'] for item in PRODUCTS])

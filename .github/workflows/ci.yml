@@ -2,8 +2,9 @@ name: CI
 
 on:
   pull_request:
-  # Lets the deploy workflow run the same checks first
-  workflow_call:
+  # Render deploys main once these checks pass
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -94,30 +95,38 @@ jobs:
           name: playwright-results
           path: client/test-results
 
-  live-setup:
-    name: Live setup
+  server-image:
+    name: Server image
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
-      PGUSER: postgres
-      PGHOST: postgres
-      PGDATABASE: postgres
-      PGPASSWORD: postgres_password
-      PGPORT: '5432'
-      DJANGO_SECRET_KEY: only-used-for-this-check-in-ci-0123456789
-      DJANGO_ALLOWED_HOSTS: localhost
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      # Builds the images that would be deployed, without publishing them
-      - run: docker compose up --build --detach
-      - name: Check the shop, API and images through nginx
+      - run: docker build --tag server ./server
+      - name: Start it as Render does
+        run: >-
+          docker run --detach --name server --network host
+          --env PORT=10000
+          --env DJANGO_SECRET_KEY=only-used-for-this-check-in-ci-0123456789
+          --env DATABASE_URL=postgresql://postgres:postgres_password@localhost:5432/postgres
+          server
+      - name: Check the API, demo products and admin CSS
         run: |
-          get() { curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors "http://localhost$1"; }
-          get /api/products/ | grep '"products"'
-          get / | grep '<div id="root">'
-          get /product/1 | grep '<div id="root">'
-          get /images/candle.jpg | file - | grep JPEG
+          get() { curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors "http://localhost:10000$1"; }
+          get /api/health/
+          get /api/products/ | grep 'Tide hydrating serum'
+          get /static/admin/css/base.css > /dev/null
       - name: Show the logs if a check failed
         if: failure()
-        run: docker compose logs
+        run: docker logs server

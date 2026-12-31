@@ -22,6 +22,7 @@ import ProductEditPage from './pages/ProductEditPage';
 import OrdersListPage from './pages/OrderListPage';
 
 import { ScrollToTop } from './components/ScrollToTop';
+import { WakingNotice } from './components/WakingNotice';
 
 import { Box } from '@mui/material';
 
@@ -61,6 +62,7 @@ const App: React.FC = () => (
       </Route>
     </Routes>
     <Footer />
+    <WakingNotice />
   </Box>
 );
 

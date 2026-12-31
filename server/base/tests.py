@@ -8,8 +8,11 @@ from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import cloudinary
+from cloudinary.exceptions import NotFound
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.management import call_command
 from django.db import connection
@@ -19,6 +22,7 @@ from django.test import (
 from rest_framework.test import APITestCase
 
 from base.models import Order, Product, Review
+from base.storage import CloudinaryStorage
 from base.views.order_views import InvalidOrder, createOrder
 
 
@@ -145,6 +149,38 @@ class SeedDemoTests(APITestCase):
         self.assertEqual(Product.objects.count(), 9)
         self.seed(replace=True)
         self.assertEqual(Product.objects.count(), 8)
+
+    def test_if_empty_leaves_an_existing_shop_alone(self):
+        self.seed(if_empty=True)
+        self.assertEqual(Product.objects.count(), 8)
+        Product.objects.update(countInStock=1)
+        self.seed(if_empty=True)
+        self.assertFalse(Product.objects.exclude(countInStock=1).exists())
+
+
+class CloudinaryStorageTests(SimpleTestCase):
+    def setUp(self):
+        cloudinary.config(cloud_name='demo', api_key='key', api_secret='secret')
+        self.addCleanup(cloudinary.reset_config)
+        self.storage = CloudinaryStorage()
+
+    def test_url_is_a_public_https_address(self):
+        url = self.storage.url('candle.jpg')
+        self.assertTrue(url.startswith('https://res.cloudinary.com/demo/'), url)
+        self.assertTrue(url.endswith('/elem/candle-jpg'), url)
+
+    @patch('cloudinary.uploader.upload')
+    @patch('cloudinary.api.resource', side_effect=NotFound)
+    def test_save_keeps_the_name(self, _, upload):
+        name = self.storage.save('candle.jpg', ContentFile(b'image'))
+        self.assertEqual(name, 'candle.jpg')
+        self.assertEqual(upload.call_args.kwargs['public_id'], 'elem/candle-jpg')
+
+    @patch('cloudinary.uploader.upload')
+    @patch('cloudinary.api.resource', side_effect=[{}, NotFound])
+    def test_save_never_replaces_another_image(self, *_):
+        name = self.storage.save('candle.jpg', ContentFile(b'image'))
+        self.assertNotEqual(name, 'candle.jpg')
 
 
 class PayOrderTests(APITestCase):
@@ -302,12 +338,12 @@ class SimultaneousOrderTests(TransactionTestCase):
 
 
 class SettingsTests(SimpleTestCase):
-    def load(self, **env):
+    def load(self, name='DEBUG', **env):
         clean = {k: v for k, v in os.environ.items()
                  if k not in ('DEBUG', 'DJANGO_SECRET_KEY')}
         return subprocess.run(
             [sys.executable, '-c',
-             'from backend import settings; print(settings.DEBUG)'],
+             f'from backend import settings; print(settings.{name})'],
             cwd=settings.BASE_DIR, env={**clean, **env},
             capture_output=True, text=True)
 
@@ -322,3 +358,15 @@ class SettingsTests(SimpleTestCase):
         result = self.load()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('DJANGO_SECRET_KEY', result.stderr)
+
+    def test_database_url_replaces_the_postgres_settings(self):
+        result = self.load(
+            name="DATABASES['default']['HOST']", DEBUG='1',
+            DATABASE_URL='postgresql://user:pw@db.example.com/shop?sslmode=require')
+        self.assertEqual(result.stdout.strip(), 'db.example.com')
+
+    def test_render_hostname_is_allowed(self):
+        result = self.load(
+            name='ALLOWED_HOSTS', DEBUG='1',
+            RENDER_EXTERNAL_HOSTNAME='shop.onrender.com')
+        self.assertIn('shop.onrender.com', result.stdout)
